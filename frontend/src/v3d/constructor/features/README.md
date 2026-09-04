@@ -4,7 +4,7 @@
 > [`../PERFORMANCE.md`](../PERFORMANCE.md). Изменения загрузки, recompute,
 > boolean CSG и renderer нельзя сливать без этой проверки.
 
-Реализация Шагов 1.1–1.4 из [`plan/cad/phase-1-feature-tree.md`](../../../../../plan/cad/phase-1-feature-tree.md).
+Реализация Шагов 1.1–1.4 из [`plan/done/cad/phase-1-feature-tree.md`](../../../../../plan/done/cad/phase-1-feature-tree.md).
 
 ## Паттерны
 

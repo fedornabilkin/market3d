@@ -72,7 +72,7 @@ docker-compose up
 Архитектура: feature graph (DAG из фич с типами и параметрами) — см.
 [`features/README.md`](frontend/src/v3d/constructor/features/README.md) и
 [`PERFORMANCE.md`](frontend/src/v3d/constructor/PERFORMANCE.md), а также
-[`plan/cad/phase-1-feature-tree.md`](plan/cad/phase-1-feature-tree.md).
+[`plan/done/cad/phase-1-feature-tree.md`](plan/done/cad/phase-1-feature-tree.md).
 
 **Критический performance-инвариант**: hole/subtract cutters в runtime CSG
 раздуваются через `inflateGeom(..., CUT_INFLATE_EPS)`. Удаление этого шага уже
