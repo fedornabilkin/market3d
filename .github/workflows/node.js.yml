@@ -67,6 +67,9 @@ jobs:
       DEPLOY_KNOWN_HOSTS: ${{ secrets.FRONTEND_DEPLOY_KNOWN_HOSTS }}
       HEALTHCHECK_URL: ${{ vars.FRONTEND_HEALTHCHECK_URL }}
     steps:
+      - name: Check out deployment scripts
+        uses: actions/checkout@v4
+
       - name: Download frontend artifact
         uses: actions/download-artifact@v5
         with:
