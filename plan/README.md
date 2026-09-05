@@ -1,12 +1,13 @@
 # Актуальный план проекта
 
-Последний аудит: **2026-09-04**. Базовая ревизия: `2b6849d` (`master`).
+Последнее обновление: **2026-09-05**. Базовая ревизия: `5783cba` (`master`).
 
 Проверено при аудите:
 
 - frontend: **33 test files / 300 tests passed**;
 - frontend production build: **успешно**;
 - backend: синтаксис **53 JavaScript-файлов корректен**;
+- npm audit frontend сообщает о **83** уязвимостях; обновления требуют отдельной проверки совместимости;
 - архивные планы сверены со структурой кода и историей коммитов;
 - backend не имеет автоматизированного test script, поэтому его поведение не подтверждено тестовым прогоном.
 
@@ -17,7 +18,8 @@
 | [Frontend-калькулятор брелоков](./feature4-keychain-calculator.md) | Функционально реализован, нужна продуктовая и ручная приёмка | Утвердить актуальные цены/акцию, пройти responsive, theme и keyboard smoke-test |
 | [Backend калькулятора](./feature4-keychain-calculator-backend.md) | Не начат | Зафиксировать API-контракт и модель оформления заказа |
 | [Манифолдный экспорт](./feature5-manifold-generators.md) | Автоматическая часть завершена | Проверить golden-файлы в OrcaSlicer, PrusaSlicer и Bambu Studio |
-| [Docker + nginx](./feature2-docker-nodejs-nginx.md) | Частично реализован | Добавить frontend image и включить nginx-сервис в Compose |
+| [Docker + nginx](./feature2-docker-nodejs-nginx.md) | Частично реализован, отложен | Не входит в текущую выкладку frontend на отдельный VPS |
+| [Автодеплой frontend GitHub → VPS](./feature6-github-vps-deploy.md) | Код подготовлен, инфраструктура не настроена | Настроить frontend-VPS/GitHub и проверить proxy routes и rollback |
 | [CAD roadmap](./cad/README.md) | Фазы 1 и 1.5 завершены | Принять решение о старте 2D-скетчера |
 | [VSQR backlog](./vsqr-tz.md.md) | Частично реализован, декомпозирован | Закрывать небольшие UX-баги отдельно от крупных CAD-фич |
 
@@ -35,11 +37,13 @@
 ### P1 — надёжность и эксплуатация
 
 1. **Добавить backend-тесты** для auth, заказов, прав доступа, загрузки файлов, кластеров и уведомлений. Сейчас backend не имеет test script.
-2. **Завершить Docker-сценарий.** Frontend Dockerfile отсутствует, nginx-сервис и health dependency закомментированы.
-3. **Разобрать предупреждения production build.** Проверить browser-externalization `fs`, `path`, `node:module`; выполнить smoke-test сценариев vCard и manifold WASM.
-4. **Сократить стартовую загрузку.** Сборка создаёт чанки примерно 4,4 МБ (`V3DFacade`) и 1,16 МБ (`index`) до gzip; нужны lazy imports и проверка фактического initial route payload.
-5. **Обновить эксплуатационную документацию.** Корневой README всё ещё описывает ручные SQL-схемы, неверный frontend-порт `5273`, Vite 7 и устаревшие API удаления.
-6. **Синхронизировать backend dependency manifest.** `nodemailer` записан в `package-lock.json`, но отсутствует в `package.json` и не импортируется исходным кодом.
+2. **Ввести frontend-автодеплой в эксплуатацию.** Настроить GitHub Environment и права на `/var/www/vsqr.ru`, затем подтвердить доставку `dist`, healthcheck и rollback.
+3. **Зафиксировать nginx proxy-схему.** Нужны точные IP, порты и правила сохранения URI для `/api`, `/ws` и двух дополнительных маршрутов.
+4. **Разобрать предупреждения production build.** Проверить browser-externalization `fs`, `path`, `node:module`; выполнить smoke-test сценариев vCard и manifold WASM.
+5. **Сократить стартовую загрузку.** Сборка создаёт чанки примерно 4,4 МБ (`V3DFacade`) и 1,16 МБ (`index`) до gzip; нужны lazy imports и проверка фактического initial route payload.
+6. **Обновить эксплуатационную документацию.** Корневой README всё ещё описывает ручные SQL-схемы, неверный frontend-порт `5273`, Vite 7 и устаревшие API удаления.
+7. **Обновить уязвимые npm-зависимости frontend.** `npm audit` сообщает о 83 проблемах, которые нельзя исправлять вслепую без проверки совместимости.
+8. **Синхронизировать backend dependency manifest.** `nodemailer` записан в `package-lock.json`, но отсутствует в `package.json` и не импортируется исходным кодом.
 
 ### P2 — развитие продукта
 
@@ -57,10 +61,11 @@
 | Обновить или отключить завершившуюся акцию `summer-2026` после подтверждения контента | 15–30 мин | Убирает устаревший маркетинговый сценарий |
 | Проверить golden STL в трёх слайсерах и заполнить матрицу приёмки | 2–4 ч | Закрывает последний этап manifold-плана |
 | Исправить README и техническое описание под текущие команды, порт и API | 1–2 ч | Снижает ошибки запуска и сопровождения |
-| Добавить frontend Dockerfile, включить nginx и health dependency | 2–4 ч | Делает Compose полным сценарием развёртывания |
+| Настроить `production-frontend` и SSH по `deploy/README.md` | 30–60 мин | Делает workflow готовым к первому frontend-релизу |
 | Smoke-test vCard/manifold routes после предупреждений сборки | 1–2 ч | Подтверждает отсутствие browser-runtime ошибок |
 | Удалить устаревшие legacy-комментарии CAD после завершённого source-of-truth flip | 1–2 ч | Синхронизирует кодовые комментарии с архитектурой |
-| Удалить неиспользуемый `nodemailer` из lockfile либо явно вернуть зависимость | 15–30 мин | Убирает `npm ls` warning и дрейф manifest/lockfile |
+| Подставить четыре proxy route/port в nginx-шаблон и выполнить `nginx -t` | 30–60 мин | Завершает связь frontend-VPS с backend-VPS |
+| Выполнить первый frontend-деплой и проверить rollback | 1–2 ч | Подтверждает эксплуатационную готовность выкладки |
 
 ## Правила ведения планов
 

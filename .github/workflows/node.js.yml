@@ -1,31 +1,137 @@
-# This workflow will do a clean installation of node dependencies, cache/restore them, build the source code and run tests across different versions of node
-# For more information see: https://docs.github.com/en/actions/automating-builds-and-tests/building-and-testing-nodejs
-
-name: Node.js CI
+name: Frontend CI and production deploy
 
 on:
   push:
-    branches: [ "master" ]
+    branches: [master]
   pull_request:
-    branches: [ "master" ]
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
-  build:
-
+  frontend:
+    name: Frontend checks
     runs-on: ubuntu-latest
-
-    strategy:
-      matrix:
-        node-version: [18.x, 20.x, 22.x]
-        # See supported Node.js release schedule at https://nodejs.org/en/about/releases/
-
+    defaults:
+      run:
+        working-directory: frontend
     steps:
-    - uses: actions/checkout@v4
-    - name: Use Node.js ${{ matrix.node-version }}
-      uses: actions/setup-node@v4
-      with:
-        node-version: ${{ matrix.node-version }}
-        cache: 'npm'
-    - run: npm ci
-    - run: npm run build --if-present
-    - run: npm test
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run tests
+        run: npm test
+
+      - name: Build frontend
+        run: npm run build
+        env:
+          VITE_NODE_ENV: production
+          VITE_NODERED_HOST: ${{ vars.VITE_NODERED_HOST }}
+          VITE_YM_ID: ${{ vars.VITE_YM_ID }}
+
+      - name: Upload frontend artifact
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-dist-${{ github.sha }}
+          path: frontend/dist
+          if-no-files-found: error
+          retention-days: 14
+
+  deploy:
+    name: Deploy frontend to production
+    needs: frontend
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    environment: production-frontend
+    concurrency:
+      group: production-frontend
+      cancel-in-progress: false
+    env:
+      DEPLOY_HOST: ${{ secrets.FRONTEND_DEPLOY_HOST }}
+      DEPLOY_PORT: ${{ secrets.FRONTEND_DEPLOY_PORT }}
+      DEPLOY_USER: ${{ secrets.FRONTEND_DEPLOY_USER }}
+      DEPLOY_SSH_KEY: ${{ secrets.FRONTEND_DEPLOY_SSH_KEY }}
+      DEPLOY_KNOWN_HOSTS: ${{ secrets.FRONTEND_DEPLOY_KNOWN_HOSTS }}
+      HEALTHCHECK_URL: ${{ vars.FRONTEND_HEALTHCHECK_URL }}
+    steps:
+      - name: Download frontend artifact
+        uses: actions/download-artifact@v5
+        with:
+          name: frontend-dist-${{ github.sha }}
+          path: release/dist
+
+      - name: Package frontend release
+        shell: bash
+        run: |
+          archive="frontend-${{ github.sha }}.tar.gz"
+          printf '%s\n' "${{ github.sha }}" > release/dist/deploy-version.txt
+          tar -C release/dist -czf "release/$archive" .
+          (
+            cd release
+            sha256sum "$archive" > "$archive.sha256"
+          )
+          cp deploy/frontend-deploy.sh release/
+
+      - name: Validate SSH settings
+        shell: bash
+        run: |
+          for name in DEPLOY_HOST DEPLOY_PORT DEPLOY_USER DEPLOY_SSH_KEY DEPLOY_KNOWN_HOSTS HEALTHCHECK_URL; do
+            if [ -z "${!name:-}" ]; then
+              echo "::error::$name is not configured"
+              exit 1
+            fi
+          done
+          [[ "$DEPLOY_PORT" =~ ^[0-9]+$ ]]
+          healthcheck_url_pattern='^https?://[A-Za-z0-9._:-]+/?$'
+          [[ "$HEALTHCHECK_URL" =~ $healthcheck_url_pattern ]]
+
+      - name: Configure SSH
+        shell: bash
+        run: |
+          install -d -m 700 "$HOME/.ssh"
+          printf '%s\n' "$DEPLOY_SSH_KEY" | tr -d '\r' > "$HOME/.ssh/deploy_key"
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" | tr -d '\r' > "$HOME/.ssh/known_hosts"
+          chmod 600 "$HOME/.ssh/deploy_key" "$HOME/.ssh/known_hosts"
+
+      - name: Upload and activate frontend
+        shell: bash
+        run: |
+          archive="frontend-${{ github.sha }}.tar.gz"
+          remote_dir="/opt/vsqr-frontend/incoming/${{ github.sha }}"
+          ssh -i "$HOME/.ssh/deploy_key" -p "$DEPLOY_PORT" \
+            -o BatchMode=yes -o ConnectTimeout=15 \
+            -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \
+            "$DEPLOY_USER@$DEPLOY_HOST" "mkdir -p '$remote_dir'"
+          scp -i "$HOME/.ssh/deploy_key" -P "$DEPLOY_PORT" \
+            -o BatchMode=yes -o ConnectTimeout=15 \
+            -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \
+            "release/$archive" \
+            "release/$archive.sha256" \
+            "release/frontend-deploy.sh" \
+            "$DEPLOY_USER@$DEPLOY_HOST:$remote_dir/"
+          ssh -i "$HOME/.ssh/deploy_key" -p "$DEPLOY_PORT" \
+            -o BatchMode=yes -o ConnectTimeout=15 \
+            -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \
+            "$DEPLOY_USER@$DEPLOY_HOST" \
+            "bash '$remote_dir/frontend-deploy.sh' \
+              --deploy-root '/opt/vsqr-frontend' \
+              --web-root '/var/www/vsqr.ru' \
+              --sha '${{ github.sha }}' \
+              --archive '$remote_dir/$archive' \
+              --healthcheck-url '$HEALTHCHECK_URL'"

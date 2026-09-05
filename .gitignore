@@ -1,5 +1,6 @@
 .cursor/skills
 .vscode/
+.claude/worktrees/
 temp
 temp/*
 .idea
