@@ -26,6 +26,8 @@ mono_crash.*
 # Build results
 [Dd]ebug/
 [Dd]ebugPublic/
+!frontend/src/v3d/constructor/debug/
+!frontend/src/v3d/constructor/debug/**
 [Rr]elease/
 [Rr]eleases/
 x64/
