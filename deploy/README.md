@@ -153,7 +153,7 @@ Workflow добавляет в каждый релиз `deploy-version.txt` с S
 Проверка на сервере:
 
 ~~~bash
-cat /opt/vsqr-frontend/current
+cat /opt/vsqr-frontend/releases/.current
 curl --fail https://vsqr.ru/deploy-version.txt
 ls -la /var/www/vsqr.ru
 ~~~

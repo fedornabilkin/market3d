@@ -71,7 +71,9 @@ case "$archive" in
 esac
 
 mkdir -p "$deploy_root/releases"
-exec 9>"$deploy_root/deploy.lock"
+state_dir="$deploy_root/releases"
+current_marker="$state_dir/.current"
+exec 9>"$state_dir/.deploy.lock"
 flock -n 9 || die 'Another frontend deployment is already running'
 
 archive_dir="$(dirname "$archive")"
@@ -106,12 +108,12 @@ fi
 [ -f "$release/deploy-version.txt" ] || die 'Release does not contain deploy-version.txt'
 
 previous_release=''
-if [ -f "$deploy_root/current" ]; then
-  previous_sha="$(tr -d '\r\n' < "$deploy_root/current")"
+if [ -f "$current_marker" ]; then
+  previous_sha="$(tr -d '\r\n' < "$current_marker")"
   [[ "$previous_sha" =~ ^[0-9a-f]{40}$ ]] || die 'Current release marker contains an invalid SHA'
   previous_release="$deploy_root/releases/$previous_sha"
   [ -d "$previous_release" ] || die 'Current release directory does not exist'
-elif [ ! -e "$deploy_root/current" ]; then
+elif [ ! -e "$current_marker" ]; then
   previous_release="$deploy_root/releases/pre-automation-$(date -u +%Y%m%dT%H%M%SZ)"
   mkdir "$previous_release"
   rsync --archive "$web_root/" "$previous_release/"
@@ -182,9 +184,9 @@ for _ in $(seq 1 12); do
 done
 [ "$application_ready" -eq 1 ] || die 'Frontend health check failed'
 
-temporary_marker="$deploy_root/.current-$sha"
+temporary_marker="$state_dir/.current-$sha"
 printf '%s\n' "$sha" > "$temporary_marker"
-mv -f "$temporary_marker" "$deploy_root/current"
+mv -f "$temporary_marker" "$current_marker"
 activated=0
 
 rm -f "$archive" "$archive.sha256"
