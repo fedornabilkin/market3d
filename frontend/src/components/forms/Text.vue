@@ -47,6 +47,7 @@ const props = defineProps(['options', 'unit', 'label'])
           .field
             .control
               input.gen-color-input(type='color' :value='props.options.text.color || "#000000"' @input='props.options.text.color = $event.target.value')
+      slot(name="controls")
 
     .column
       .field.is-horizontal

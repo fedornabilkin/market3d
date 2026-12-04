@@ -1,25 +1,56 @@
 import { Box3, ExtrudeGeometry, Group, Mesh, MeshPhongMaterial, Path, Shape, Vector2, Vector3 } from 'three';
 import ModelGenerator from '@/v3d/generator/ModelGenerator';
 import { Keychain, Text } from '@/v3d/entity';
-import { RectangleShape } from '@/v3d/primitives/shape';
+import { RectangleRoundedShape, RectangleShape } from '@/v3d/primitives/shape';
 
 // Front elevation at 1:10 of the drawing; (0, 0) is the shoulder of the tab.
 export const reference = { width: 196.9, height: 141.8 };
 const clearance = 0.2; // per side, in print mm regardless of scale
+export const stelePlacements = ['topRight', 'topLeft'];
 
 export function defaultSteleSettings() {
-  const text = (message) => new Text({ active: true, message, size: 20, depth: 1, color: '#ff0000' });
+  const text = (message) => new Text({ active: true, message, size: 4, depth: 0.4, color: '#ff0000' });
   return {
-    width: 190, height: 135, bodyColor: '#ffffff', standColor: '#ffffff', heartColor: '#ff0000',
-    left: text('Я'), right: text('VSQR'),
-    keychain: new Keychain({ active: true, placement: 'topRight', color: '#ffffff' }),
+    width: 40, height: 30, depth: 2, topRadius: 0, standRadius: 0,
+    bodyColor: '#ffffff', standColor: '#ffffff', heartColor: '#ff0000',
+    left: text('Я'), right: text('VSQR'), leftRotation: 0,
+    keychain: new Keychain({ active: true, placement: 'topRight', holeDiameter: 3, borderWidth: 2, height: 1, color: '#ffffff' }),
   };
 }
 
-export function standDimensions(width, height) {
+export function standDimensions(width, height, plate) {
   const x = width / reference.width;
   const y = height / reference.height;
-  return { width: Math.round(140 * x), depth: Math.round(44 * x), height: Math.round(14 * y), plate: 6 * x, tenon: 12 * x };
+  // Keep at least 1 mm of material on either side of the slot for a thick stele.
+  const depth = Math.max(Math.round(44 * x), Math.ceil(plate + 2 * clearance + 2));
+  return { width: Math.round(140 * x), depth, height: Math.round(14 * y), tenon: 12 * x };
+}
+
+export function radiusLimits(width, height, depth) {
+  const sx = width / reference.width;
+  const sy = height / reference.height;
+  // The shorter arm end spans 28.9 drawing units on each axis. Both fillets share that edge.
+  const halfEdge = 28.9 * Math.hypot(sx, sy) / 2;
+  const top = halfEdge * Math.min(sx / sy, sy / sx);
+  const stand = standDimensions(width, height, depth);
+  return { topRadius: Math.floor(top * 10) / 10, standRadius: Math.min(stand.width, stand.depth) / 2 };
+}
+
+// Saved models predating the depth control used drawing units for font size and plate thickness.
+export function restoreSteleSettings(saved) {
+  if (!saved || typeof saved !== 'object') return null;
+  const s = JSON.parse(JSON.stringify(saved));
+  if (!Object.hasOwn(s, 'depth')) {
+    const scale = s.width / reference.width;
+    s.depth = 6 * scale;
+    s.topRadius = s.standRadius = s.leftRotation = 0;
+    for (const label of [s.left, s.right]) {
+      if (label && Number.isFinite(label.size)) label.size *= scale;
+    }
+    if (s.keychain?.placement === 'top') s.keychain.placement = 'topRight';
+    if (s.keychain?.placement === 'left') s.keychain.placement = 'topLeft';
+  }
+  return s;
 }
 
 function extrude(shape, depth, color) {
@@ -31,7 +62,7 @@ function rectangle(width, height) {
   return new RectangleShape({ x: -width / 2, y: -height / 2, w: width, h: height }).create();
 }
 
-function addLabel(body, generator, text, x, y, maxWidth, maxHeight, sx, sy, plate) {
+function addLabel(body, generator, text, x, y, maxWidth, maxHeight, sx, sy, plate, rotation = 0) {
   if (!text.active || !text.message.trim()) return;
   // QR's Text form and mesh builder share multiline, font, depth and colour settings.
   generator.options.text = { ...text, offsetX: 0, offsetY: 0 };
@@ -40,15 +71,15 @@ function addLabel(body, generator, text, x, y, maxWidth, maxHeight, sx, sy, plat
   if (bounds.isEmpty()) return;
   const center = bounds.getCenter(new Vector3());
   const size = bounds.getSize(new Vector3());
-  const fit = Math.min(1, maxWidth / size.x, maxHeight / size.y);
+  const armScale = Math.hypot(sx, sy) / Math.SQRT2;
+  const alongArm = maxWidth * armScale;
+  const acrossArm = maxHeight * sx * sy / armScale;
+  const fit = Math.min(1, alongArm / size.x, acrossArm / size.y);
   label.scale.set(fit, fit, 1);
   label.position.set(-center.x * fit, -center.y * fit, -bounds.min.z);
-  const arm = new Group();
-  arm.add(label);
-  arm.rotation.z = Math.PI / 4;
   const mount = new Group();
-  mount.add(arm);
-  mount.scale.set(sx, sy, 1);
+  mount.add(label);
+  mount.rotation.z = Math.atan2(sy, sx) - rotation * Math.PI / 180;
   mount.position.set(x * sx + text.offsetX, y * sy + text.offsetY, plate - 0.05);
   body.add(mount);
 }
@@ -57,10 +88,8 @@ function addLabel(body, generator, text, x, y, maxWidth, maxHeight, sx, sy, plat
 const mounts = {
   topRight: [[93, 141.8], [121.9, 112.9]],
   topLeft: [[-75, 63.8], [-45, 93.8]],
-  top: [[48, 96.8], [93, 141.8]],
-  left: [[-11.2, 0], [-75, 63.8]],
 };
-const opposite = { topRight: 'topLeft', topLeft: 'topRight', top: 'left', left: 'top' };
+const opposite = { topRight: 'topLeft', topLeft: 'topRight' };
 
 function addLoop(body, generator, kc, placement, sx, sy, plate) {
   const [a, b] = mounts[placement];
@@ -75,20 +104,44 @@ function addLoop(body, generator, kc, placement, sx, sy, plate) {
   body.add(mount);
 }
 
-export function createStele(settings) {
-  const { width, height, bodyColor, heartColor, standColor, left, right, keychain } = settings;
-  const sx = width / reference.width;
-  const sy = height / reference.height;
-  const dims = standDimensions(width, height);
-  const body = new Group();
-  const profile = new Group();
-  profile.scale.set(sx, sy, sx);
-  const tabLength = Math.min(13, (dims.height - clearance) / sy);
-  const outline = [
+function bodyOutline(sx, sy, tabLength, radius) {
+  const points = [
     [-6, -tabLength], [6, -tabLength], [6, 0], [9, 0], [121.9, 112.9],
     [93, 141.8], [0, 48.8], [-45, 93.8], [-75, 63.8], [-11.2, 0], [-6, 0],
-  ];
-  profile.add(extrude(new Shape(outline.map(([x, y]) => new Vector2(x, y))), 6, bodyColor));
+  ].map(([x, y]) => new Vector2(x * sx, y * sy));
+  const shape = new Shape();
+  shape.moveTo(points[0].x, points[0].y);
+  for (let i = 1; i < points.length; i++) {
+    const corner = points[i];
+    if (radius === 0 || ![4, 5, 7, 8].includes(i)) {
+      shape.lineTo(corner.x, corner.y);
+      continue;
+    }
+    // Circular fillet in print mm. Limit each tangent to half an edge so neighbouring arcs fit.
+    const back = points[i - 1].clone().sub(corner);
+    const next = points[(i + 1) % points.length].clone().sub(corner);
+    const halfAngleTan = Math.tan(back.angleTo(next) / 2);
+    const setback = Math.min(radius / halfAngleTan, back.length() / 2, next.length() / 2);
+    const r = setback * halfAngleTan;
+    const start = corner.clone().addScaledVector(back.normalize(), setback);
+    const end = corner.clone().addScaledVector(next.normalize(), setback);
+    const center = start.clone().addScaledVector(new Vector2(back.y, -back.x), r);
+    shape.lineTo(start.x, start.y);
+    shape.absarc(center.x, center.y, r, start.sub(center).angle(), end.sub(center).angle(), false);
+  }
+  shape.closePath();
+  return shape;
+}
+
+export function createStele(settings) {
+  const { width, height, depth, topRadius, standRadius, leftRotation, bodyColor, heartColor, standColor, left, right, keychain } = settings;
+  const sx = width / reference.width;
+  const sy = height / reference.height;
+  const dims = standDimensions(width, height, depth);
+  const body = new Group();
+  const profile = new Group();
+  const tabLength = Math.min(13, (dims.height - clearance) / sy);
+  profile.add(extrude(bodyOutline(sx, sy, tabLength, topRadius), depth, bodyColor));
 
   const heart = new Shape();
   heart.moveTo(0, 43);
@@ -96,24 +149,28 @@ export function createStele(settings) {
   heart.bezierCurveTo(-37, 117, -12, 125, 0, 109);
   heart.bezierCurveTo(13, 125, 38, 117, 38, 95);
   heart.bezierCurveTo(38, 78, 13, 57, 0, 43);
-  profile.add(extrude(heart, 6.8, heartColor));
+  const heartMesh = extrude(heart, depth * 6.8 / 6, heartColor);
+  heartMesh.scale.set(sx, sy, 1);
+  profile.add(heartMesh);
   body.add(profile);
 
   const generator = new ModelGenerator({
     base: { width: 0, height: 0, depth: 0, color: bodyColor },
     code: { active: false, margin: 0 }, border: { active: false },
   });
-  addLabel(body, generator, left, -29, 53, 31, 23, sx, sy, dims.plate);
-  addLabel(body, generator, right, 47, 68, 146, 20, sx, sy, dims.plate);
+  addLabel(body, generator, left, -29, 53, 31, 23, sx, sy, depth, leftRotation);
+  addLabel(body, generator, right, 47, 68, 146, 20, sx, sy, depth);
   if (keychain.active) {
-    addLoop(body, generator, keychain, keychain.placement, sx, sy, dims.plate);
-    if (keychain.mirror) addLoop(body, generator, keychain, opposite[keychain.placement], sx, sy, dims.plate);
+    addLoop(body, generator, keychain, keychain.placement, sx, sy, depth);
+    if (keychain.mirror) addLoop(body, generator, keychain, opposite[keychain.placement], sx, sy, depth);
   }
   generator.materialBase.dispose();
   generator.materialDetail.dispose();
 
-  const footprint = rectangle(dims.width, dims.depth);
-  const slot = rectangle(dims.tenon + 2 * clearance, dims.plate + 2 * clearance);
+  const footprint = standRadius > 0
+    ? new RectangleRoundedShape({ x: -dims.width / 2, y: -dims.depth / 2, w: dims.width, h: dims.depth, r: Math.min(standRadius, dims.width / 2, dims.depth / 2) }).create()
+    : rectangle(dims.width, dims.depth);
+  const slot = rectangle(dims.tenon + 2 * clearance, depth + 2 * clearance);
   footprint.holes.push(new Path(slot.getPoints().reverse()));
   const stand = extrude(footprint, dims.height, standColor);
 

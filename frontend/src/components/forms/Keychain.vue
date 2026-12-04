@@ -1,7 +1,15 @@
 <script setup>
 import OffsetField from '@/components/forms/OffsetField.vue'
 
-const props = defineProps(['options', 'unit'])
+const props = defineProps({
+  options: Object,
+  unit: String,
+  placements: { type: Array, default: () => ['top', 'left', 'topLeft', 'topRight'] },
+})
+const directionKeys = {
+  top: ['form.top'], left: ['form.left'],
+  topLeft: ['form.top', 'form.left'], topRight: ['form.top', 'form.right'],
+}
 </script>
 
 <template lang="pug">
@@ -27,10 +35,7 @@ const props = defineProps(['options', 'unit'])
             .control
               .select.is-small
                 select(v-model='props.options.keychain.placement')
-                  option(value='top') {{ $t('form.top') }}
-                  option(value='left') {{ $t('form.left') }}
-                  option(value='topLeft') {{ $t('form.top') }}-{{ $t('form.left') }}
-                  option(value='topRight') {{ $t('form.top') }}-{{ $t('form.right') }}
+                  option(v-for="placement in placements" :key="placement" :value="placement") {{ directionKeys[placement].map(key => $t(key)).join('-') }}
       .field.is-horizontal
         .field-label.is-small
           label.label {{ $t('form.keychain.height') }}

@@ -5,7 +5,7 @@ import GeneratorSettingsPanel from './GeneratorSettingsPanel.vue';
 import SteleForm from '@/components/forms/SteleForm.vue';
 import { buildGeneratorSettingsFileName, buildGeneratorSettingsPayload } from '@/service/generatorSettingsFileName';
 import { save } from '@/utils';
-import { createStele, defaultSteleSettings } from '@/v3d/generator/SteleGenerator';
+import { createStele, defaultSteleSettings, radiusLimits, restoreSteleSettings, stelePlacements } from '@/v3d/generator/SteleGenerator';
 
 const props = defineProps({ v3dFacade: { type: Object, required: true } });
 const emit = defineEmits(['generating', 'exportReady', 'invalid']);
@@ -23,21 +23,24 @@ function valid(s) {
   const offsets = (part) => [part.offsetX, part.offsetY].every(value => within(value, -2000, 2000));
   const label = (part) => part && typeof part.message === 'string' && part.message.length <= 120
     && typeof part.active === 'boolean' && color(part.color) && offsets(part)
-    && within(part.depth, 0.1, 50) && within(part.size, 1, 200);
+    && within(part.depth, 0.1, 50) && within(part.size, 0.1, 2100);
   const kc = s?.keychain;
-  return s && Number.isInteger(s.width) && within(s.width, 70, 2000) && Number.isInteger(s.height) && within(s.height, 50, 1600)
+  return s && Number.isInteger(s.width) && within(s.width, 30, 2000) && Number.isInteger(s.height) && within(s.height, 20, 1600)
+    && within(s.depth, 0.4, 100) && [s.topRadius, s.standRadius].every(r => Number.isFinite(r) && r >= 0)
+    && [0, 90, 180, 270].includes(s.leftRotation)
     && [s.bodyColor, s.heartColor, s.standColor].every(color) && label(s.left) && label(s.right)
     && kc && typeof kc.active === 'boolean' && typeof kc.mirror === 'boolean' && color(kc.color)
-    && ['topRight', 'topLeft', 'top', 'left'].includes(kc.placement) && offsets(kc)
+    && stelePlacements.includes(kc.placement) && offsets(kc)
     && within(kc.holeDiameter, 1, 100) && within(kc.borderWidth, 1, 50) && within(kc.height, 0, 100);
 }
 
 function restore(payload) {
-  if (!valid(payload?.stele)) {
+  const restored = restoreSteleSettings(payload?.stele);
+  if (!valid(restored)) {
     importError.value = t('stele.invalid');
     return;
   }
-  Object.assign(settings, JSON.parse(JSON.stringify(payload.stele)));
+  Object.assign(settings, restored);
   importError.value = '';
 }
 
@@ -99,6 +102,10 @@ onMounted(() => watch(settings, (_, previous, onCleanup) => {
     emit('invalid');
     return;
   }
+  // Resizing can shorten an edge below the previous corner radius.
+  const limits = radiusLimits(settings.width, settings.height, settings.depth);
+  settings.topRadius = Math.min(settings.topRadius, limits.topRadius);
+  settings.standRadius = Math.min(settings.standRadius, limits.standRadius);
   busy.value = true;
   emit('generating');
   let cancelled = false;
