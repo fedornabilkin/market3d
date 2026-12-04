@@ -67,6 +67,10 @@
         span.icon
           i.fa.fa-braille
         span {{ $t('g.goToGeneratorBraille') }}
+      router-link.button.is-danger.is-large.is-outlined(:to="{ name: 'GeneratorStele' }")
+        span.icon
+          i.fa.fa-heart
+        span {{ $t('g.goToGeneratorStele') }}
       router-link.button.is-link.is-large.is-outlined(:to="{ name: 'GeneratorCoaster' }")
         span.icon
           i.fa.fa-bullseye

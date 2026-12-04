@@ -1,4 +1,19 @@
 export default {
+  stele: {
+    title: 'Генератор стелы с сердцем',
+    notice: 'Генератор в разработке',
+    body: 'Стела',
+    width: 'Ширина, мм',
+    height: 'Высота над подставкой, мм',
+    left: 'Надпись слева',
+    right: 'Надпись справа',
+    stand: 'Подставка',
+    dimensions: 'Ширина {width} × глубина {depth} × высота {height} мм',
+    joint: 'Паз рассчитан под шип стелы с зазором 0,2 мм с каждой стороны.',
+    downloadBody: 'Скачать стелу · STL',
+    downloadStand: 'Скачать подставку · STL',
+  },
+
 
   name: 'Русский',
 
@@ -23,6 +38,7 @@ export default {
     goToGeneratorBarcode: 'Штрих-коды',
     goToGeneratorGRZ: 'ГРЗ',
     goToGeneratorBraille: 'Брайль',
+    goToGeneratorStele: 'Стелы',
     goToGeneratorCoaster: 'Подставки',
     goToGeneratorNameTag: 'Брелоки',
     goToConstructor: 'Конструктор',

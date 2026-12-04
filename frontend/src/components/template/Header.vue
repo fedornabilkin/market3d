@@ -62,6 +62,11 @@ nav.navbar(role='navigation' aria-label='main navigation')
             i.fa.fa-signature
           span.is-hidden-mobile {{ $t('g.goToGeneratorNameTag') }}
       .navbar-item
+        router-link.button.is-small.gen-nav-btn(:to="{ name: 'GeneratorStele' }" :title="$t('g.goToGeneratorStele')")
+          span.icon
+            i.fa.fa-heart
+          span.is-hidden-mobile {{ $t('g.goToGeneratorStele') }}
+      .navbar-item
         router-link.button.is-small.gen-nav-btn(:to="{ name: 'Constructor' }" :title="$t('g.goToConstructor')")
           span.icon
             i.fa.fa-cubes

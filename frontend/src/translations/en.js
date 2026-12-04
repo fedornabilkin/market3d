@@ -1,4 +1,19 @@
 export default {
+  stele: {
+    title: 'Heart stele generator',
+    notice: 'This generator is in development',
+    body: 'Stele',
+    width: 'Width, mm',
+    height: 'Height above stand, mm',
+    left: 'Left inscription',
+    right: 'Right inscription',
+    stand: 'Stand',
+    dimensions: 'Width {width} × depth {depth} × height {height} mm',
+    joint: 'The slot has 0.2 mm of clearance on each side of the tab.',
+    downloadBody: 'Download stele · STL',
+    downloadStand: 'Download stand · STL',
+  },
+
 
   name: 'English',
 
@@ -23,6 +38,7 @@ export default {
     goToGeneratorBarcode: 'Barcodes',
     goToGeneratorGRZ: 'License plates',
     goToGeneratorBraille: 'Braille',
+    goToGeneratorStele: 'Steles',
     goToGeneratorCoaster: 'Coasters',
     goToGeneratorNameTag: 'Name tags',
     goToConstructor: 'Constructor',
