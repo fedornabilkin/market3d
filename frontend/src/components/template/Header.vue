@@ -11,7 +11,7 @@ const route = useRoute();
 const tourStore = useTourStore();
 const isKeychainCalculator = computed(() => route.name === 'KeychainCalculator');
 
-const TOUR_PAGES = ['Main', 'GeneratorQR', 'GeneratorGRZ', 'GeneratorBraille', 'GeneratorCoaster', 'GeneratorNameTag', 'Constructor'];
+const TOUR_PAGES = ['Main', 'GeneratorQR', 'GeneratorGRZ', 'GeneratorBraille', 'GeneratorCoaster', 'GeneratorStele', 'GeneratorNameTag', 'Constructor'];
 
 const startTour = async () => {
   const current = router.currentRoute.value.name;

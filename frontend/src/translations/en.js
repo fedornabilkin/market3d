@@ -1,5 +1,18 @@
 export default {
   stele: {
+    printHint: 'Both parts lie on the print bed. Choose separate parts to download individual STLs.',
+    tour: {
+      next: 'Next',
+      previous: 'Back',
+      done: 'Done',
+      button: { title: 'Generator tour', description: 'Use this button to reopen the stele tour.' },
+      body: { title: 'Stele', description: 'Set the width and height of the body and choose the body and heart colours.' },
+      stand: { title: 'Stand', description: 'The stand and slot resize with the stele. Choose a separate colour for the stand.' },
+      text: { title: 'Two inscriptions', description: 'Each inscription has its own switch, colour, size, depth and position controls.' },
+      loop: { title: 'Keychain loop', description: 'The loop starts on the upper right. Adjust the opening or turn the loop off here.' },
+      scene: { title: '3D scene', description: 'Rotate the model with the mouse or touch to inspect the slot, loop and raised lettering.' },
+      exports: { title: 'Export', description: 'Download the layout or choose separate parts for two STLs. Use download history to restore the model settings.' },
+    },
     title: 'Heart stele generator',
     notice: 'This generator is in development',
     body: 'Stele',

@@ -1,13 +1,13 @@
 <script setup>
 import OffsetField from '@/components/forms/OffsetField.vue'
 
-const props = defineProps(['options', 'unit'])
+const props = defineProps(['options', 'unit', 'label'])
 </script>
 
 <template lang="pug">
 .field.is-horizontal.form-bg-diff.form-bg--text
   .field-label.is-small
-    label.label {{ $t('form.text.active') }}
+    label.label {{ label || $t('form.text.active') }}
 
   .field-body
     .field

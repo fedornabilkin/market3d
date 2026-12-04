@@ -1,4 +1,6 @@
 <script setup>
+import DimensionField from './DimensionField.vue'
+
 const props = defineProps(['options', 'unit'])
 </script>
 
@@ -20,24 +22,8 @@ const props = defineProps(['options', 'unit'])
       //            option(value='roundedRectangle') {{ $t("roundedRectangle") }}
       //          span.icon.is-small.is-left
       //            i.fa.fa-shapes
-      .field.is-horizontal
-        .field-label.is-small
-          label.label {{ $t('form.width') }}
-        .field-body
-          .field.has-addons
-            .control
-              input.input.is-small(type='number' v-model.number='options.base.width')
-            p.control
-              a.button.is-static.is-small {{ unit }}
-      .field.is-horizontal
-        .field-label.is-small
-          label.label {{ $t('form.height') }}
-        .field-body
-          .field.has-addons
-            .control
-              input.input.is-small(type='number' v-model.number='options.base.height')
-            p.control
-              a.button.is-static.is-small {{ unit }}
+      DimensionField(v-model="options.base.width" :label="$t('form.width')" :unit="unit")
+      DimensionField(v-model="options.base.height" :label="$t('form.height')" :unit="unit")
       .field.is-horizontal
         .field-body
           .field
