@@ -10,8 +10,9 @@ export default {
     stand: 'Stand',
     dimensions: 'Width {width} × depth {depth} × height {height} mm',
     joint: 'The slot has 0.2 mm of clearance on each side of the tab.',
-    downloadBody: 'Download stele · STL',
-    downloadStand: 'Download stand · STL',
+    detached: 'A part is detached. Move the lettering or loop closer to the stele to prepare it for printing.',
+    heart: 'Heart',
+    invalid: 'Check dimensions, offsets and text (up to 120 characters per inscription).',
   },
 
 
