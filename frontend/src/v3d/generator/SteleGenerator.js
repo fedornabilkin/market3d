@@ -5,13 +5,12 @@ import { RectangleRoundedShape, RectangleShape } from '@/v3d/primitives/shape';
 
 // Front elevation at 1:10 of the drawing; (0, 0) is the shoulder of the tab.
 export const reference = { width: 196.9, height: 141.8 };
-const clearance = 0.2; // per side, in print mm regardless of scale
 export const stelePlacements = ['topRight', 'topLeft'];
 
 export function defaultSteleSettings() {
   const text = (message) => new Text({ active: true, message, size: 4, depth: 0.4, color: '#ff0000' });
   return {
-    width: 40, height: 30, depth: 2, topRadius: 0, standRadius: 0,
+    width: 40, height: 30, depth: 3, topRadius: 3, standRadius: 3, standEnabled: true,
     bodyColor: '#ffffff', standColor: '#ffffff', heartColor: '#ff0000',
     left: text('Я'), right: text('VSQR'), leftRotation: 0,
     keychain: new Keychain({ active: true, placement: 'topRight', holeDiameter: 3, borderWidth: 2, height: 1, color: '#ffffff' }),
@@ -21,9 +20,10 @@ export function defaultSteleSettings() {
 export function standDimensions(width, height, plate) {
   const x = width / reference.width;
   const y = height / reference.height;
+  const clearance = 0.2 * Math.min(x, y, 1);
   // Keep at least 1 mm of material on either side of the slot for a thick stele.
   const depth = Math.max(Math.round(44 * x), Math.ceil(plate + 2 * clearance + 2));
-  return { width: Math.round(140 * x), depth, height: Math.round(14 * y), tenon: 12 * x };
+  return { width: Math.round(140 * x), depth, height: Math.round(14 * y), tenon: 12 * x, clearance };
 }
 
 export function radiusLimits(width, height, depth) {
@@ -40,6 +40,7 @@ export function radiusLimits(width, height, depth) {
 export function restoreSteleSettings(saved) {
   if (!saved || typeof saved !== 'object') return null;
   const s = JSON.parse(JSON.stringify(saved));
+  if (!Object.hasOwn(s, 'standEnabled')) s.standEnabled = true;
   if (!Object.hasOwn(s, 'depth')) {
     const scale = s.width / reference.width;
     s.depth = 6 * scale;
@@ -105,15 +106,16 @@ function addLoop(body, generator, kc, placement, sx, sy, plate) {
 }
 
 function bodyOutline(sx, sy, tabLength, radius) {
-  const points = [
-    [-6, -tabLength], [6, -tabLength], [6, 0], [9, 0], [121.9, 112.9],
-    [93, 141.8], [0, 48.8], [-45, 93.8], [-75, 63.8], [-11.2, 0], [-6, 0],
-  ].map(([x, y]) => new Vector2(x * sx, y * sy));
+  const outline = [
+    [9, 0], [121.9, 112.9], [93, 141.8], [0, 48.8], [-45, 93.8], [-75, 63.8], [-11.2, 0],
+  ];
+  if (tabLength > 0) outline.push([-6, 0], [-6, -tabLength], [6, -tabLength], [6, 0]);
+  const points = outline.map(([x, y]) => new Vector2(x * sx, y * sy));
   const shape = new Shape();
   shape.moveTo(points[0].x, points[0].y);
   for (let i = 1; i < points.length; i++) {
     const corner = points[i];
-    if (radius === 0 || ![4, 5, 7, 8].includes(i)) {
+    if (radius === 0 || ![1, 2, 4, 5].includes(i)) {
       shape.lineTo(corner.x, corner.y);
       continue;
     }
@@ -140,7 +142,7 @@ export function createStele(settings) {
   const dims = standDimensions(width, height, depth);
   const body = new Group();
   const profile = new Group();
-  const tabLength = Math.min(13, (dims.height - clearance) / sy);
+  const tabLength = settings.standEnabled ? Math.min(13, (dims.height - dims.clearance) / sy) : 0;
   profile.add(extrude(bodyOutline(sx, sy, tabLength, topRadius), depth, bodyColor));
 
   const heart = new Shape();
@@ -167,16 +169,18 @@ export function createStele(settings) {
   generator.materialBase.dispose();
   generator.materialDetail.dispose();
 
+  const bounds = new Box3().setFromObject(body, true);
+  body.position.set(-bounds.min.x, -bounds.min.y, 0);
+  if (!settings.standEnabled) return { body, stand: null };
+
   const footprint = standRadius > 0
     ? new RectangleRoundedShape({ x: -dims.width / 2, y: -dims.depth / 2, w: dims.width, h: dims.depth, r: Math.min(standRadius, dims.width / 2, dims.depth / 2) }).create()
     : rectangle(dims.width, dims.depth);
-  const slot = rectangle(dims.tenon + 2 * clearance, depth + 2 * clearance);
+  const slot = rectangle(dims.tenon + 2 * dims.clearance, depth + 2 * dims.clearance);
   footprint.holes.push(new Path(slot.getPoints().reverse()));
   const stand = extrude(footprint, dims.height, standColor);
 
   // The scene and every exporter use these same laid-out parts.
-  const bounds = new Box3().setFromObject(body, true);
-  body.position.set(-bounds.min.x, -bounds.min.y, 0);
   stand.position.set((bounds.max.x - bounds.min.x) / 2, bounds.max.y - bounds.min.y + 4 + dims.depth / 2, 0);
   return { body, stand };
 }

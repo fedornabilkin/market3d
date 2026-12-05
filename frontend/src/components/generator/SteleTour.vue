@@ -10,7 +10,7 @@ const current = ref(0);
 const steps = [
   ['common.tourButton', '.gen-tour-btn', 'button', 'bottom'],
   ['stele.body', '.stele-body', 'body', 'right'],
-  ['stele.stand', '.stele-stand', 'stand', 'right'],
+  ['stele.stand', '.stele-stand-toggle', 'stand', 'right'],
   ['stele.text', '.gen-settings-body .form-bg--text', 'text', 'right'],
   ['stele.keychain', '.gen-settings-body .form-bg--keychain', 'loop', 'right'],
   ['stele.scene', '.gen-viewport', 'scene', 'left'],

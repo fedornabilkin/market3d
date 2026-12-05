@@ -25,7 +25,7 @@ function valid(s) {
     && typeof part.active === 'boolean' && color(part.color) && offsets(part)
     && within(part.depth, 0.1, 50) && within(part.size, 0.1, 2100);
   const kc = s?.keychain;
-  return s && Number.isInteger(s.width) && within(s.width, 30, 2000) && Number.isInteger(s.height) && within(s.height, 20, 1600)
+  return s && typeof s.standEnabled === 'boolean' && within(s.width, 30, 2000) && within(s.height, 20, 1600)
     && within(s.depth, 0.4, 100) && [s.topRadius, s.standRadius].every(r => Number.isFinite(r) && r >= 0)
     && [0, 90, 180, 270].includes(s.leftRotation)
     && [s.bodyColor, s.heartColor, s.standColor].every(color) && label(s.left) && label(s.right)
@@ -67,11 +67,11 @@ async function generate(cancelled) {
     if (cancelled()) return;
     const box = props.v3dFacade.getBox();
     const { body, stand } = createStele(settings);
-    box.clear();
+    const firstModel = !box.getNodes().backing;
     // Independent bases retain their print faces at Z=0 in the common export pipeline.
-    box.addNode('backing', body);
-    box.addNode('base', stand);
-    box.placeAndFocusModel();
+    box.replaceModelNodes({ backing: body, base: stand });
+    if (firstModel) box.placeAndFocusModel();
+    box.render();
     progress.value = 50;
     // The stand is separate by design. Letters and the loop must belong to the body.
     const { geometry } = await buildPrintableModel([{ id: 'backing', object: body, isBase: true }]);

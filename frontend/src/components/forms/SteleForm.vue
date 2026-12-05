@@ -18,8 +18,8 @@ const limits = computed(() => radiusLimits(props.options.width, props.options.he
     .column
       DimensionField(v-model="options.width" :label="$t('form.width')" :unit="unit" :min="30" :max="2000" :step="1")
       DimensionField(v-model="options.height" :label="$t('form.height')" :unit="unit" :min="20" :max="1600" :step="1")
-      DimensionField(v-model="options.depth" :label="$t('form.depth')" :unit="unit" :min="0.4" :max="100" :step="0.1")
-      DimensionField(v-model="options.topRadius" :label="$t('stele.topRadius')" :unit="unit" :min="0" :max="limits.topRadius" :step="0.1")
+      DimensionField(v-model="options.depth" :label="$t('form.depth')" :unit="unit" :min="0.4" :max="100" :step="1")
+      DimensionField(v-model="options.topRadius" :label="$t('stele.topRadius')" :unit="unit" :min="0" :max="limits.topRadius" :step="1")
     .column
       .field.is-horizontal(v-for="(key, part) in { body: 'bodyColor', heart: 'heartColor' }" :key="key")
         .field-label.is-small
@@ -27,14 +27,20 @@ const limits = computed(() => radiusLimits(props.options.width, props.options.he
         .field-body
           .control
             input.gen-color-input(:id="key" type="color" v-model="options[key]")
-.field
-  label.label {{ $t('stele.stand') }}
-.box.stele-stand
+.field.is-horizontal.gen-activation.stele-stand-toggle
+  .field-label.is-small
+    label.label(for="stele-stand-enabled") {{ $t('stele.stand') }}
+  .field-body
+    .control
+      label.checkbox
+        input#stele-stand-enabled(type="checkbox" v-model="options.standEnabled")
+        span.is-size-7 {{ $t('stele.includeStand') }}
+.box.stele-stand(v-if="options.standEnabled")
   .columns.is-multiline
     .column
       p {{ $t('stele.dimensions', stand) }}
-      p.help {{ $t('stele.joint') }}
-      DimensionField(v-model="options.standRadius" :label="$t('stele.standRadius')" :unit="unit" :min="0" :max="limits.standRadius" :step="0.1")
+      p.help {{ $t('stele.joint', { clearance: $n(stand.clearance, { maximumFractionDigits: 3 }) }) }}
+      DimensionField(v-model="options.standRadius" :label="$t('stele.standRadius')" :unit="unit" :min="0" :max="limits.standRadius" :step="1")
     .column
       .field.is-horizontal
         .field-label.is-small

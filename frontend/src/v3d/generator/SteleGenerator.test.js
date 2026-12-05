@@ -5,7 +5,8 @@ import { createStele, defaultSteleSettings, restoreSteleSettings, standDimension
 
 describe('SteleGenerator', () => {
   it.each([
-    [40, 30, 'Я', 'VSQR', 'topRight', 2, 0, 0, 0],
+    [40, 30, 'Я', 'VSQR', 'topRight', 3, 3, 3, 0],
+    [40.75, 30.5, 'Я', 'VSQR', 'topRight', 2.75, 1.25, 2.125, 0],
     [30, 20, 'Я', 'VSQR', 'topLeft', 3, 1, 2, 90],
     [30, 20, 'Я', 'VSQR', 'topRight', 8, 2, 4, 270],
     [320, 170, 'Мы', 'Наш город', 'topLeft', 6, 3, 15, 180],
@@ -37,12 +38,32 @@ describe('SteleGenerator', () => {
         expect(max.x - min.x).toBeCloseTo(dims.width);
         expect(max.z).toBeCloseTo(dims.height);
         const hole = stand.geometry.parameters.shapes.holes[0].getPoints();
-        expect(Math.max(...hole.map(p => p.x)) * 2 - dims.tenon).toBeCloseTo(0.4);
-        expect(Math.max(...hole.map(p => p.y)) * 2 - depth).toBeCloseTo(0.4);
-        expect(dims.depth - depth - 0.4).toBeGreaterThanOrEqual(2);
+        const clearance = 0.2 * Math.min(1, width / 196.9, height / 141.8);
+        expect(Math.max(...hole.map(p => p.x)) * 2 - dims.tenon).toBeCloseTo(2 * clearance, 6);
+        expect(Math.max(...hole.map(p => p.y)) * 2 - depth).toBeCloseTo(2 * clearance, 6);
+        expect(dims.depth - depth - 2 * clearance).toBeGreaterThanOrEqual(2);
       }
       geometry.dispose();
     }
+  });
+
+  it('removes the mounting tab and stand together, leaving a single printable body', async () => {
+    const settings = defaultSteleSettings();
+    expect(settings).toMatchObject({ standEnabled: true, depth: 3, topRadius: 3, standRadius: 3 });
+    const lowestProfilePoint = body => Math.min(...body.children[0].children[0].geometry.parameters.shapes.getPoints().map(p => p.y));
+    expect(lowestProfilePoint(createStele(settings).body)).toBeLessThan(0);
+    settings.standEnabled = false;
+    const { body, stand } = createStele(settings);
+    expect(stand).toBeNull();
+    expect(lowestProfilePoint(body)).toBe(0);
+    const { geometry, validation } = await buildPrintableModel([{ id: 'backing', object: body, isBase: true }]);
+    expect(validation.componentCount).toBe(1);
+    geometry.computeBoundingBox();
+    expect(geometry.boundingBox.min.z).toBeCloseTo(0);
+    geometry.dispose();
+    expect(restoreSteleSettings(settings).standEnabled).toBe(false);
+    delete settings.standEnabled;
+    expect(restoreSteleSettings(settings).standEnabled).toBe(true);
   });
 
   it('rotates only the left text clockwise about its centre even with unequal scale factors', () => {

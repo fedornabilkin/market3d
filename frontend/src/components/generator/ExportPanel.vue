@@ -6,7 +6,7 @@
     span {{$t('e.title')}}
   .gen-export-actions
     .gen-export-group
-      button.button.is-primary.is-small.gen-export-btn(@click="$emit('exportSTL')")
+      button.button.is-primary.is-small.gen-export-btn(:disabled="disabled" @click="$emit('exportSTL')")
         span.icon
           i.fa.fa-cube
         span {{$t('e.buttonStl')}}
@@ -18,17 +18,17 @@
         span ASCII
 
     .gen-export-group
-      button.button.is-info.is-small.gen-export-btn(@click="$emit('exportOBJ')")
+      button.button.is-info.is-small.gen-export-btn(:disabled="disabled" @click="$emit('exportOBJ')")
         span.icon
           i.fa.fa-cube
         span {{$t('e.buttonObj')}}
 
-      button.button.is-small.gen-export-btn.is-link(@click="$emit('export3MF')")
+      button.button.is-small.gen-export-btn.is-link(:disabled="disabled" @click="$emit('export3MF')")
         span.icon
           i.fa.fa-cubes
         span {{$t('e.button3mf')}}
 
-      button.button.is-small.gen-export-btn.is-warning(@click="$emit('exportPNG')")
+      button.button.is-small.gen-export-btn.is-warning(:disabled="disabled" @click="$emit('exportPNG')")
         span.icon
           i.fa.fa-image
         span PNG
@@ -40,6 +40,7 @@
 export default {
   name: 'ExportPanel',
   props: {
+    disabled: Boolean,
     multiple: {
       type: Boolean,
       default: false,

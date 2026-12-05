@@ -52,6 +52,16 @@ export class Box {
     return this.collectionNodes
   }
 
+  /** Swap the generated parts together, retaining the print bed, model root and camera. */
+  replaceModelNodes(nodes) {
+    this._disposeObject3D(this.sceneGraphRoot)
+    this.sceneGraphRoot.clear()
+    this.collectionNodes = {}
+    for (const [name, node] of Object.entries(nodes)) {
+      if (node) this.addNode(name, node)
+    }
+  }
+
   /**
    * Удаляет узел из сцены
    * @param {string} key - Имя узла для удаления

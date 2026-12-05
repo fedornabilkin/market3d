@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, ref } from 'vue';
+import { onBeforeUnmount, onMounted, ref } from 'vue';
 import GeneratorLayout from '@/components/generator/GeneratorLayout.vue';
 import SteleMenu from '@/components/generator/SteleMenu.vue';
 import SteleTour from '@/components/generator/SteleTour.vue';
@@ -12,7 +12,7 @@ import { useSeoHeadI18n } from '@/composables/useSeoHead';
 useSeoHeadI18n('stele');
 const menu = ref(null);
 const {
-  v3dFacade, initScene, startAnimation, expSettings, exportReady, sceneReady, isGenerating,
+  v3dFacade, initScene, options, expSettings, exportReady, sceneReady, isGenerating,
   exportSTL, exportOBJ, export3MF, exportPNG, exportWarning, exportModalVisible,
   historyDownloadModalVisible, storeExport, fillExportList,
 } = useGenerator({ fileName: ({ stele }) => `stele-${stele.width}x${stele.height}` });
@@ -27,11 +27,22 @@ function awaitModel(busy) {
   expSettings.active = false;
 }
 
+let controls;
+const renderScene = () => v3dFacade.render();
+
+function downloadPNG() {
+  exportPNG();
+  renderScene();
+}
+
 onMounted(() => {
   fillExportList();
   initScene();
-  startAnimation();
+  controls = v3dFacade.getBox().controls;
+  controls.addEventListener('change', renderScene);
+  renderScene();
 });
+onBeforeUnmount(() => controls?.removeEventListener('change', renderScene));
 </script>
 
 <template lang="pug">
@@ -40,10 +51,10 @@ onMounted(() => {
   header.generator-header
     h1.title.is-3 {{ $t('stele.title') }}
   SteleTour(:ready="expSettings.active")
-  GeneratorLayout(:settingsReady="sceneReady" :isGenerating="isGenerating" :tooltip="$t('stele.printHint')")
+  GeneratorLayout(:settingsReady="sceneReady" :tooltip="$t('stele.printHint')")
     template(#settings)
       SteleMenu(ref="menu" :v3dFacade="v3dFacade" @generating="awaitModel(true)" @invalid="awaitModel(false)" @exportReady="exportReady")
-    ExportPanel(v-if="expSettings.active" v-model:multiple="expSettings.multiple" v-model:ascii="expSettings.ascii" @exportSTL="exportSTL" @exportOBJ="exportOBJ" @export3MF="export3MF" @exportPNG="exportPNG")
+    ExportPanel(v-if="options.stele" :disabled="!expSettings.active" :aria-busy="isGenerating" v-model:multiple="expSettings.multiple" v-model:ascii="expSettings.ascii" @exportSTL="exportSTL" @exportOBJ="exportOBJ" @export3MF="export3MF" @exportPNG="downloadPNG")
       button.button.is-small.gen-export-btn(@click="historyDownloadModalVisible = true")
         span.icon
           i.fa.fa-calendar-day
