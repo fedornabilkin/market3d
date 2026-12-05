@@ -107,7 +107,7 @@ HistoryModal(
 
 <script>
 import { useShareHash } from "@/service/shareHash";
-import { useUrlCreator } from "@/service/urlCreator.js";
+import { sendExportScreenshot } from '@/service/sendExportScreenshot';
 import QRCodeMenu from '@/components/generator/QRCodeMenu.vue';
 import ExportList from "@/components/generator/ExportList.vue";
 import ExportModal from '@/components/generator/ExportModal.vue';
@@ -119,7 +119,6 @@ import SbpMoney from "@/components/monetisation/SbpMoney.vue";
 import YoomoneyWidget from "@/components/monetisation/YoomoneyWidget.vue";
 import { Share } from "@/entity/share";
 import { TooltipBuilder } from "@/entity/builder";
-import { dataURItoBlob } from '@/utils.js';
 import { ElMessage } from 'element-plus';
 import { useTourStore } from "@/store/tour";
 import { useTourPlacement } from "@/service/useTourPlacement";
@@ -329,6 +328,7 @@ export default {
         .catch((err) => { console.log(err); });
     },
     _recordQrExport(image) {
+      void sendExportScreenshot(image, `https://vsqr.ru/${window.location.hash}`);
       const hash = shareHash.create(this.options);
       this.storeExport.add(this.createShare(hash, image));
       this.storeExport.downloadAllUpdate();
@@ -345,7 +345,6 @@ export default {
         });
         const image = this.v3dFacade.getImageDataUrl();
         this._recordQrExport(image);
-        this.sendImage(image);
       }, this.exportTimer);
     },
     export3MF() {
@@ -360,7 +359,6 @@ export default {
         });
         const image = this.v3dFacade.getImageDataUrl();
         this._recordQrExport(image);
-        this.sendImage(image);
       }, this.exportTimer);
     },
     exportSTL() {
@@ -378,35 +376,11 @@ export default {
           });
           const image = this.v3dFacade.getImageDataUrl();
           this._recordQrExport(image);
-          this.sendImage(image);
         } catch (error) {
           console.error(error);
           ElMessage.error(error instanceof Error ? error.message : 'Не удалось экспортировать STL.');
         }
       }, this.exportTimer);
-    },
-    sendImage(image) {
-      const host = window.location.host;
-      const hash = window.location.hash;
-      const url = `https://vsqr.ru/${hash}`;
-
-      const { endpoint: endpointApi } = useUrlCreator('/api/image', { url: url, host: host });
-
-      if (host.includes('localhost')) {
-        return;
-      }
-
-      fetch(endpointApi.value, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'image/png',
-        },
-        body: dataURItoBlob(image),
-      })
-        .then(res => res.text())
-        .then(() => {})
-        .catch((err) => { console.log(err); })
-        .finally(() => {});
     },
     createShare(hash, src) {
       return new Share({ hash: hash, img: { src: src }, options: this.options, date: new Date().getTime() });

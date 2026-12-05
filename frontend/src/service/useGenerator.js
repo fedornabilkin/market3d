@@ -3,6 +3,7 @@ import { ElMessage } from 'element-plus';
 import { V3DFacade } from '@/v3d/V3DFacade';
 import { useExportList } from '@/store/exportList';
 import { Share } from '@/entity/share';
+import { sendExportScreenshot } from '@/service/sendExportScreenshot';
 
 /**
  * Shared scene + export plumbing for every /generator/* view.
@@ -77,6 +78,7 @@ export function useGenerator({ containerId = 'container3d', fileName, exportTime
 
   function _recordExport() {
     const image = v3dFacade.getImageDataUrl();
+    void sendExportScreenshot(image);
     storeExport.add(new Share({ img: { src: image }, options: options.value, date: Date.now() }));
     storeExport.downloadAllUpdate();
     window.localStorage.setItem(storeExport.keyStoreAll, storeExport.getDownloadAll());

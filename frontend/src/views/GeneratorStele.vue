@@ -47,7 +47,6 @@ onBeforeUnmount(() => controls?.removeEventListener('change', renderScene));
 
 <template lang="pug">
 .generator-page
-  el-alert.mb-4(:title="$t('stele.notice')" type="warning" show-icon :closable="false")
   header.generator-header
     h1.title.is-3 {{ $t('stele.title') }}
   SteleTour(:ready="expSettings.active")

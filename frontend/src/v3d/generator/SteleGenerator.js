@@ -8,31 +8,31 @@ export const reference = { width: 196.9, height: 141.8 };
 export const stelePlacements = ['topRight', 'topLeft'];
 
 export function defaultSteleSettings() {
-  const text = (message) => new Text({ active: true, message, size: 4, depth: 0.4, color: '#ff0000' });
+  const text = (message) => new Text({ active: true, message, size: 4, depth: 1, color: '#ff0000' });
   return {
-    width: 40, height: 30, depth: 3, topRadius: 3, standRadius: 3, standEnabled: true,
+    width: 40, height: 30, depth: 3, heartDepth: 4, topRadius: 3, standRadius: 3, standEnabled: true, clearanceEnabled: true,
     bodyColor: '#ffffff', standColor: '#ffffff', heartColor: '#ff0000',
     left: text('Я'), right: text('VSQR'), leftRotation: 0,
     keychain: new Keychain({ active: true, placement: 'topRight', holeDiameter: 3, borderWidth: 2, height: 1, color: '#ffffff' }),
   };
 }
 
-export function standDimensions(width, height, plate) {
+export function standDimensions(width, height, plate, clearanceEnabled = true) {
   const x = width / reference.width;
   const y = height / reference.height;
-  const clearance = 0.2 * Math.min(x, y, 1);
+  const clearance = clearanceEnabled ? 0.2 * Math.min(x, y, 1) : 0;
   // Keep at least 1 mm of material on either side of the slot for a thick stele.
   const depth = Math.max(Math.round(44 * x), Math.ceil(plate + 2 * clearance + 2));
   return { width: Math.round(140 * x), depth, height: Math.round(14 * y), tenon: 12 * x, clearance };
 }
 
-export function radiusLimits(width, height, depth) {
+export function radiusLimits(width, height, depth, clearanceEnabled) {
   const sx = width / reference.width;
   const sy = height / reference.height;
   // The shorter arm end spans 28.9 drawing units on each axis. Both fillets share that edge.
   const halfEdge = 28.9 * Math.hypot(sx, sy) / 2;
   const top = halfEdge * Math.min(sx / sy, sy / sx);
-  const stand = standDimensions(width, height, depth);
+  const stand = standDimensions(width, height, depth, clearanceEnabled);
   return { topRadius: Math.floor(top * 10) / 10, standRadius: Math.min(stand.width, stand.depth) / 2 };
 }
 
@@ -41,6 +41,7 @@ export function restoreSteleSettings(saved) {
   if (!saved || typeof saved !== 'object') return null;
   const s = JSON.parse(JSON.stringify(saved));
   if (!Object.hasOwn(s, 'standEnabled')) s.standEnabled = true;
+  if (!Object.hasOwn(s, 'clearanceEnabled')) s.clearanceEnabled = true;
   if (!Object.hasOwn(s, 'depth')) {
     const scale = s.width / reference.width;
     s.depth = 6 * scale;
@@ -51,6 +52,8 @@ export function restoreSteleSettings(saved) {
     if (s.keychain?.placement === 'top') s.keychain.placement = 'topRight';
     if (s.keychain?.placement === 'left') s.keychain.placement = 'topLeft';
   }
+  // Previously the heart was extruded in a fixed ratio to the body.
+  if (!Object.hasOwn(s, 'heartDepth')) s.heartDepth = s.depth * 6.8 / 6;
   return s;
 }
 
@@ -139,7 +142,7 @@ export function createStele(settings) {
   const { width, height, depth, topRadius, standRadius, leftRotation, bodyColor, heartColor, standColor, left, right, keychain } = settings;
   const sx = width / reference.width;
   const sy = height / reference.height;
-  const dims = standDimensions(width, height, depth);
+  const dims = standDimensions(width, height, depth, settings.clearanceEnabled);
   const body = new Group();
   const profile = new Group();
   const tabLength = settings.standEnabled ? Math.min(13, (dims.height - dims.clearance) / sy) : 0;
@@ -151,7 +154,7 @@ export function createStele(settings) {
   heart.bezierCurveTo(-37, 117, -12, 125, 0, 109);
   heart.bezierCurveTo(13, 125, 38, 117, 38, 95);
   heart.bezierCurveTo(38, 78, 13, 57, 0, 43);
-  const heartMesh = extrude(heart, depth * 6.8 / 6, heartColor);
+  const heartMesh = extrude(heart, settings.heartDepth, heartColor);
   heartMesh.scale.set(sx, sy, 1);
   profile.add(heartMesh);
   body.add(profile);

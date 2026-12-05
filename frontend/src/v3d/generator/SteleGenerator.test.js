@@ -4,6 +4,33 @@ import { buildPrintableModel } from '@/v3d/print/PrintableModelBuilder';
 import { createStele, defaultSteleSettings, restoreSteleSettings, standDimensions } from './SteleGenerator';
 
 describe('SteleGenerator', () => {
+  it('sets the depth of both inscriptions and controls heart depth independently of the body', () => {
+    const settings = defaultSteleSettings();
+    expect([settings.left.depth, settings.right.depth, settings.heartDepth]).toEqual([1, 1, 4]);
+    Object.assign(settings, { depth: 2.5, heartDepth: 5.75 });
+    const { body } = createStele(settings);
+    const [plate, heart] = body.children[0].children;
+    expect(plate.geometry.parameters.options.depth).toBe(2.5);
+    const heartBox = new Box3().setFromObject(heart, true);
+    expect(heartBox.min.z).toBe(0);
+    expect(heartBox.max.z).toBeCloseTo(5.75);
+    for (const label of body.children.slice(1, 3)) {
+      expect(new Box3().setFromObject(label, true).getSize(new Vector3()).z).toBeCloseTo(1);
+    }
+  });
+
+  it('fits the slot exactly to the tab when clearance is disabled', () => {
+    const settings = { ...defaultSteleSettings(), width: 40.25, height: 20.25, depth: 3.5, clearanceEnabled: false };
+    const { body, stand } = createStele(settings);
+    const outline = body.children[0].children[0].geometry.parameters.shapes.getPoints();
+    const tab = outline.filter(p => p.y < 0);
+    const slot = stand.geometry.parameters.shapes.holes[0].getPoints();
+    const span = (points, axis) => Math.max(...points.map(p => p[axis])) - Math.min(...points.map(p => p[axis]));
+    expect(span(slot, 'x')).toBeCloseTo(span(tab, 'x'), 6);
+    expect(span(slot, 'y')).toBeCloseTo(settings.depth, 6);
+    expect(restoreSteleSettings(settings).clearanceEnabled).toBe(false);
+  });
+
   it.each([
     [40, 30, 'Я', 'VSQR', 'topRight', 3, 3, 3, 0],
     [40.75, 30.5, 'Я', 'VSQR', 'topRight', 2.75, 1.25, 2.125, 0],
@@ -81,11 +108,13 @@ describe('SteleGenerator', () => {
 
   it.each([['top', 'topRight'], ['left', 'topLeft']])('restores legacy %s settings for the new controls', (oldPlacement, expected) => {
     const old = { ...defaultSteleSettings(), width: 190, height: 135 };
-    for (const key of ['depth', 'topRadius', 'standRadius', 'leftRotation']) delete old[key];
+    for (const key of ['depth', 'topRadius', 'standRadius', 'leftRotation', 'heartDepth', 'clearanceEnabled']) delete old[key];
     old.keychain.placement = oldPlacement;
     old.left.size = 20;
     const restored = restoreSteleSettings(old);
     expect(restored.depth).toBeCloseTo(6 * 190 / 196.9);
+    expect(restored.heartDepth).toBeCloseTo(6.8 * 190 / 196.9);
+    expect(restored.clearanceEnabled).toBe(true);
     expect(restored.left.size).toBeCloseTo(20 * 190 / 196.9);
     expect(restored.keychain.placement).toBe(expected);
     expect(restoreSteleSettings(restored)).toEqual(restored);

@@ -6,8 +6,8 @@ import Keychain from './Keychain.vue';
 import { radiusLimits, standDimensions, stelePlacements } from '@/v3d/generator/SteleGenerator';
 
 const props = defineProps(['options', 'unit']);
-const stand = computed(() => standDimensions(props.options.width, props.options.height, props.options.depth));
-const limits = computed(() => radiusLimits(props.options.width, props.options.height, props.options.depth));
+const stand = computed(() => standDimensions(props.options.width, props.options.height, props.options.depth, props.options.clearanceEnabled));
+const limits = computed(() => radiusLimits(props.options.width, props.options.height, props.options.depth, props.options.clearanceEnabled));
 </script>
 
 <template lang="pug">
@@ -27,6 +27,7 @@ const limits = computed(() => radiusLimits(props.options.width, props.options.he
         .field-body
           .control
             input.gen-color-input(:id="key" type="color" v-model="options[key]")
+      DimensionField(v-model="options.heartDepth" :label="$t('stele.heartDepth')" :unit="unit" :min="0.1" :max="200" :step="1")
 .field.is-horizontal.gen-activation.stele-stand-toggle
   .field-label.is-small
     label.label(for="stele-stand-enabled") {{ $t('stele.stand') }}
@@ -39,6 +40,9 @@ const limits = computed(() => radiusLimits(props.options.width, props.options.he
   .columns.is-multiline
     .column
       p {{ $t('stele.dimensions', stand) }}
+      label.checkbox
+        input(type="checkbox" v-model="options.clearanceEnabled")
+        span.is-size-7 {{ $t('stele.includeClearance') }}
       p.help {{ $t('stele.joint', { clearance: $n(stand.clearance, { maximumFractionDigits: 3 }) }) }}
       DimensionField(v-model="options.standRadius" :label="$t('stele.standRadius')" :unit="unit" :min="0" :max="limits.standRadius" :step="1")
     .column

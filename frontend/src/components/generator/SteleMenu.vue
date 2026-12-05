@@ -25,8 +25,9 @@ function valid(s) {
     && typeof part.active === 'boolean' && color(part.color) && offsets(part)
     && within(part.depth, 0.1, 50) && within(part.size, 0.1, 2100);
   const kc = s?.keychain;
-  return s && typeof s.standEnabled === 'boolean' && within(s.width, 30, 2000) && within(s.height, 20, 1600)
-    && within(s.depth, 0.4, 100) && [s.topRadius, s.standRadius].every(r => Number.isFinite(r) && r >= 0)
+  return s && typeof s.standEnabled === 'boolean' && typeof s.clearanceEnabled === 'boolean'
+    && within(s.width, 30, 2000) && within(s.height, 20, 1600) && within(s.depth, 0.4, 100) && within(s.heartDepth, 0.1, 200)
+    && [s.topRadius, s.standRadius].every(r => Number.isFinite(r) && r >= 0)
     && [0, 90, 180, 270].includes(s.leftRotation)
     && [s.bodyColor, s.heartColor, s.standColor].every(color) && label(s.left) && label(s.right)
     && kc && typeof kc.active === 'boolean' && typeof kc.mirror === 'boolean' && color(kc.color)
@@ -103,7 +104,7 @@ onMounted(() => watch(settings, (_, previous, onCleanup) => {
     return;
   }
   // Resizing can shorten an edge below the previous corner radius.
-  const limits = radiusLimits(settings.width, settings.height, settings.depth);
+  const limits = radiusLimits(settings.width, settings.height, settings.depth, settings.clearanceEnabled);
   settings.topRadius = Math.min(settings.topRadius, limits.topRadius);
   settings.standRadius = Math.min(settings.standRadius, limits.standRadius);
   busy.value = true;
