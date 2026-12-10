@@ -370,20 +370,9 @@ export class V3DFacade {
       throw new Error('Scene not initialized. Call initialize() first.');
     }
 
-    const { filename = null, onWarning = null } = options;
+    const { filename = null } = options;
     const exporter = new ThreeMFExporter();
-    const prepared = await this._prepareExportObject(
-      this.box.getNodes(),
-      { allowDisconnected: true },
-      this.box.sceneGraphRoot,
-      onWarning,
-    );
-    let blob;
-    try {
-      blob = await exporter.parse(prepared.object);
-    } finally {
-      this._disposePreparedExport(prepared);
-    }
+    const blob = await exporter.parse(this.box.getNodes());
     const threeMfFilename = filename || `${this.generateFilename()}.3mf`;
     save(blob, threeMfFilename);
     return blob;

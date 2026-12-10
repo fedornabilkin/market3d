@@ -1,4 +1,3 @@
-import * as THREE from 'three';
 import JSZip from 'jszip';
 
 function escapeXml(value) {
@@ -10,126 +9,90 @@ function escapeXml(value) {
     .replace(/'/g, '&apos;');
 }
 
-function formatNumber(value) {
-  if (!Number.isFinite(value)) return '0';
-  return Number(value.toFixed(6)).toString();
-}
-
-function colorToDisplayColor(material) {
-  const mat = Array.isArray(material) ? material[0] : material;
-  const color = mat?.color instanceof THREE.Color ? mat.color : new THREE.Color(0xffffff);
-  const opacity = mat?.transparent ? Math.max(0, Math.min(1, mat.opacity ?? 1)) : 1;
-  const r = Math.round(color.r * 255).toString(16).padStart(2, '0');
-  const g = Math.round(color.g * 255).toString(16).padStart(2, '0');
-  const b = Math.round(color.b * 255).toString(16).padStart(2, '0');
-  const a = Math.round(opacity * 255).toString(16).padStart(2, '0');
-  return `#${r}${g}${b}${a}`.toUpperCase();
-}
-
-function collectMeshes(root) {
-  const meshes = [];
-  if (!root) return meshes;
-  root.updateMatrixWorld(true);
-  root.traverse((child) => {
-    if (child instanceof THREE.Mesh && child.geometry?.attributes?.position) {
-      meshes.push(child);
+// 3MF core assigns materials to triangles. PrusaSlicer additionally needs the
+// triangle range of each printable volume and its one-based extruder number.
+function serializeObject(id, name, volumes, palette) {
+  const vertices = [];
+  const triangles = [];
+  const ranges = [];
+  for (const { color, positions, indices } of volumes) {
+    const startVertex = vertices.length;
+    const first = triangles.length;
+    const material = palette.indexOf(color);
+    for (let i = 0; i < positions.length; i += 3) {
+      vertices.push(`<vertex x="${positions[i]}" y="${positions[i + 1]}" z="${positions[i + 2]}"/>`);
     }
-  });
-  return meshes;
-}
-
-function geometryToXml(mesh, objectId, materialId) {
-  const geometry = mesh.geometry.clone();
-  geometry.applyMatrix4(mesh.matrixWorld);
-
-  const position = geometry.attributes.position;
-  const index = geometry.index;
-  const vertexLines = [];
-  const triangleLines = [];
-
-  for (let i = 0; i < position.count; i++) {
-    vertexLines.push(
-      `<vertex x="${formatNumber(position.getX(i))}" y="${formatNumber(position.getY(i))}" z="${formatNumber(position.getZ(i))}"/>`
-    );
+    for (let i = 0; i < indices.length; i += 3) {
+      const a = startVertex + indices[i];
+      const b = startVertex + indices[i + 1];
+      const c = startVertex + indices[i + 2];
+      triangles.push(`<triangle v1="${a}" v2="${b}" v3="${c}" pid="1" p1="${material}"/>`);
+    }
+    ranges.push(`<volume firstid="${first}" lastid="${triangles.length - 1}">`
+      + `<metadata type="volume" key="name" value="${color}"/>`
+      + `<metadata type="volume" key="extruder" value="${material + 1}"/></volume>`);
   }
 
-  if (index) {
-    for (let i = 0; i + 2 < index.count; i += 3) {
-      triangleLines.push(
-        `<triangle v1="${index.getX(i)}" v2="${index.getX(i + 1)}" v3="${index.getX(i + 2)}"/>`
-      );
-    }
-  } else {
-    for (let i = 0; i + 2 < position.count; i += 3) {
-      triangleLines.push(
-        `<triangle v1="${i}" v2="${i + 1}" v3="${i + 2}"/>`
-      );
-    }
-  }
-
-  geometry.dispose();
-
-  return [
-    `<object id="${objectId}" type="model" pid="${materialId}" pindex="0" name="${escapeXml(mesh.name || `mesh-${objectId}`)}">`,
-    '<mesh>',
-    '<vertices>',
-    vertexLines.join(''),
-    '</vertices>',
-    '<triangles>',
-    triangleLines.join(''),
-    '</triangles>',
-    '</mesh>',
-    '</object>',
-  ].join('');
+  return {
+    mesh: `<object id="${id}" type="model" pid="1" pindex="${palette.indexOf(volumes[0].color)}" name="${escapeXml(name)}"><mesh>`
+      + `<vertices>${vertices.join('')}</vertices><triangles>${triangles.join('')}</triangles></mesh></object>`,
+    config: `<object id="${id}" instances_count="1"><metadata type="object" key="name" value="${escapeXml(name)}"/>${ranges.join('')}</object>`,
+    item: `<item objectid="${id}"/>`,
+  };
 }
 
 export class ThreeMFExporter {
-  async parse(object, options = {}) {
-    const zip = new JSZip();
-    const modelXml = this.createModelXml(object, options);
-
-    zip.file('[Content_Types].xml', this.createContentTypesXml());
-    zip.folder('_rels').file('.rels', this.createRelsXml());
-    zip.folder('3D').file('3dmodel.model', modelXml);
-
-    return zip.generateAsync({
-      type: 'blob',
-      compression: 'DEFLATE',
-      compressionOptions: { level: 6 },
-    });
-  }
-
-  createModelXml(object) {
-    const meshes = collectMeshes(object);
-    let nextObjectId = 1;
-    let nextMaterialId = 1000;
-    const resources = [];
-    const buildItems = [];
-
-    for (const mesh of meshes) {
-      const objectId = nextObjectId++;
-      const materialId = nextMaterialId++;
-      const displayColor = colorToDisplayColor(mesh.material);
-
-      resources.push(
-        `<basematerials id="${materialId}"><base name="${escapeXml(mesh.material?.name || 'material')}" displaycolor="${displayColor}"/></basematerials>`
-      );
-      resources.push(geometryToXml(mesh, objectId, materialId));
-      buildItems.push(`<item objectid="${objectId}"/>`);
+  async parse(nodes) {
+    const { buildMaterialVolumes } = await import('@/v3d/print/ManifoldKernel');
+    const assemblies = new Map();
+    for (const node of Object.values(nodes)) {
+      if (!node) continue;
+      const name = node.userData.printObjectName ?? 'Model';
+      if (!assemblies.has(name)) assemblies.set(name, []);
+      assemblies.get(name).push(node);
     }
 
-    return [
-      '<?xml version="1.0" encoding="UTF-8"?>',
-      '<model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">',
-      '<metadata name="Application">VSQR</metadata>',
-      '<resources>',
-      resources.join(''),
-      '</resources>',
-      '<build>',
-      buildItems.join(''),
-      '</build>',
-      '</model>',
+    const objects = [];
+    const palette = [];
+    for (const [name, parts] of assemblies) {
+      const volumes = await buildMaterialVolumes(parts);
+      if (!volumes.length) continue;
+      for (const { color } of volumes) {
+        if (!palette.includes(color)) palette.push(color);
+      }
+      objects.push(serializeObject(objects.length + 2, name, volumes, palette));
+    }
+    if (!objects.length) throw new Error('Нет геометрии для экспорта 3MF.');
+
+    const header = '<?xml version="1.0" encoding="UTF-8"?>';
+    const model = [
+      header,
+      '<model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02" xmlns:slic3rpe="http://schemas.slic3r.org/3mf/2017/06">',
+      '<metadata name="Application">VSQR</metadata><metadata name="slic3rpe:Version3mf">1</metadata>',
+      '<resources><basematerials id="1">',
+      ...palette.map(color => `<base name="${color}" displaycolor="${color}FF"/>`),
+      '</basematerials>',
+      ...objects.map(o => o.mesh),
+      '</resources><build>',
+      ...objects.map(o => o.item),
+      '</build></model>',
     ].join('');
+
+    const zip = new JSZip();
+    zip.file('[Content_Types].xml', this.createContentTypesXml());
+    zip.file('_rels/.rels', this.createRelsXml());
+    zip.file('3D/3dmodel.model', model);
+    zip.file('Metadata/Slic3r_PE_model.config', header + '<config>' + objects.map(o => o.config).join('') + '</config>');
+    zip.file('Metadata/Slic3r_PE.config', [
+      '; VSQR',
+      `; filament_colour = ${palette.join(';')}`,
+      `; extruder_colour = ${palette.join(';')}`,
+      // Prusa determines the number of filament slots from the nozzle list.
+      `; nozzle_diameter = ${palette.map(() => '0.4').join(',')}`,
+      '',
+    ].join('\n'));
+
+    return zip.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 6 } });
   }
 
   createContentTypesXml() {
@@ -138,6 +101,8 @@ export class ThreeMFExporter {
       '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">',
       '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>',
       '<Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/>',
+      '<Override PartName="/Metadata/Slic3r_PE_model.config" ContentType="application/xml"/>',
+      '<Override PartName="/Metadata/Slic3r_PE.config" ContentType="text/plain"/>',
       '</Types>',
     ].join('');
   }

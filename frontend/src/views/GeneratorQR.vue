@@ -353,12 +353,14 @@ export default {
       this.autoRotation = false;
 
       setTimeout(async () => {
-        await this.v3dFacade.export3MF({
-          filename: `${buildFileName(this.options)}.3mf`,
-          onWarning: (warning) => { this.exportWarning = warning; },
-        });
-        const image = this.v3dFacade.getImageDataUrl();
-        this._recordQrExport(image);
+        try {
+          await this.v3dFacade.export3MF({ filename: `${buildFileName(this.options)}.3mf` });
+          const image = this.v3dFacade.getImageDataUrl();
+          this._recordQrExport(image);
+        } catch (error) {
+          this.exportModalVisible = false;
+          ElMessage.error(error instanceof Error ? error.message : 'Не удалось экспортировать 3MF.');
+        }
       }, this.exportTimer);
     },
     exportSTL() {

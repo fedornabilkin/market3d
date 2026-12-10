@@ -88,6 +88,66 @@ export async function unionPrintableParts(parts: readonly PrintablePart[]): Prom
   }
 }
 
+export interface MaterialVolume {
+  color: string;
+  positions: Float32Array;
+  indices: Uint32Array;
+}
+
+/** Partition the assembly into closed, indexed filament volumes. Where source
+ * meshes intersect, the later detail replaces that portion of the earlier one. */
+export async function buildMaterialVolumes(parts: readonly THREE.Object3D[]): Promise<MaterialVolume[]> {
+  const module = await initManifoldKernel();
+  const owned: KernelSolid[] = [];
+  function own(solid: KernelSolid) {
+    owned.push(solid);
+    const status = solid.status();
+    if (status !== 'NoError') throw new Error(`Не удалось собрать цветную деталь 3MF: ${status}.`);
+    return solid;
+  }
+
+  try {
+    const runs: Array<{ color: string; solids: KernelSolid[] }> = [];
+    const byColor = new Map<string, KernelSolid[]>();
+    for (const part of parts) {
+      part.updateWorldMatrix(true, true);
+      part.traverseVisible(mesh => {
+        if (!(mesh instanceof THREE.Mesh) || !mesh.geometry.getAttribute('position')?.count) return;
+        const material = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
+        const color = '#' + (material?.color?.getHexString(THREE.SRGBColorSpace) ?? 'ffffff').toUpperCase();
+        const solid = own(createKernelSolid(module, mesh.geometry, mesh.matrixWorld, 0));
+        if (solid.isEmpty()) return;
+        if (!byColor.has(color)) byColor.set(color, []);
+        if (runs[runs.length - 1]?.color !== color) runs.push({ color, solids: [] });
+        runs[runs.length - 1].solids.push(solid);
+      });
+    }
+
+    let covered: KernelSolid | undefined;
+    for (let i = runs.length - 1; i >= 0; --i) {
+      const { color, solids } = runs[i];
+      const layer = own(module.Manifold.union(solids));
+      const visible = covered ? own(layer.subtract(covered)) : layer;
+      if (!visible.isEmpty()) byColor.get(color)!.push(visible);
+      if (i > 0) covered = covered ? own(covered.add(layer)) : layer;
+    }
+
+    const volumes: MaterialVolume[] = [];
+    for (const [color, solids] of byColor) {
+      if (!solids.length) continue;
+      const solid = own(module.Manifold.union(solids));
+      const baked = own(solid.asOriginal());
+      const mesh = baked.getMesh();
+      // asOriginal bakes world transforms and drops property seams. Only XYZ
+      // was supplied to the kernel, so every vertex is shared by adjacent faces.
+      volumes.push({ color, positions: mesh.vertProperties, indices: mesh.triVerts });
+    }
+    return volumes;
+  } finally {
+    owned.forEach(solid => solid.delete());
+  }
+}
+
 /**
  * Normalizes the GL/STL representation, not the CAD solid. Manifold may emit
  * epsilon-valid sliver triangles along boolean seams; STL has no tolerance or

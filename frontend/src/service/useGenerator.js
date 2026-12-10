@@ -122,11 +122,13 @@ export function useGenerator({ containerId = 'container3d', fileName, exportTime
     exportWarning.value = '';
     exportModalVisible.value = true;
     setTimeout(async () => {
-      await v3dFacade.export3MF({
-        filename: `${_name()}.3mf`,
-        onWarning: (warning) => { exportWarning.value = warning; },
-      });
-      _recordExport();
+      try {
+        await v3dFacade.export3MF({ filename: `${_name()}.3mf` });
+        _recordExport();
+      } catch (error) {
+        exportModalVisible.value = false;
+        ElMessage.error(error instanceof Error ? error.message : 'Не удалось экспортировать 3MF.');
+      }
     }, exportTimer);
   }
 

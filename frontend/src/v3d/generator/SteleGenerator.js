@@ -149,6 +149,7 @@ export function createStele(settings) {
   const sy = height / reference.height;
   const dims = standDimensions(settings);
   const body = new Group();
+  body.userData.printObjectName = 'Stele';
   const profile = new Group();
   const tabLength = settings.standEnabled ? Math.min(13, (dims.height - dims.clearance) / sy) : 0;
   profile.add(extrude(bodyOutline(sx, sy, tabLength, topRadius), depth, bodyColor));
@@ -187,6 +188,7 @@ export function createStele(settings) {
   const slot = rectangle(dims.tenon + 2 * dims.clearance, depth + 2 * dims.clearance);
   footprint.holes.push(new Path(slot.getPoints().reverse()));
   const stand = extrude(footprint, dims.height, standColor);
+  stand.userData.printObjectName = 'Stand';
 
   // The scene and every exporter use these same laid-out parts.
   stand.position.set((bounds.max.x - bounds.min.x) / 2, bounds.max.y - bounds.min.y + 4 + dims.depth / 2, 0);
