@@ -68,23 +68,23 @@ const props = defineProps(['options', 'unit', 'label'])
               input.input.is-small(type='number' v-model.number='props.options.text.depth')
             p.control
               a.button.is-static.is-small {{ unit }}
-      .field.is-horizontal
-        .field-body
-          OffsetField(
-            axis='x'
-            :title="$t('form.icon.offsetX')"
-            :modelValue='props.options.text.offsetX'
-            @update:modelValue='props.options.text.offsetX = $event'
-          )
-
-      .field.is-horizontal
-        .field-body
-          OffsetField(
-            axis='y'
-            :title="$t('form.icon.offsetY')"
-            :modelValue='props.options.text.offsetY'
-            @update:modelValue='props.options.text.offsetY = $event'
-          )
+      slot(name="offsets")
+        .field.is-horizontal
+          .field-body
+            OffsetField(
+              axis='x'
+              :title="$t('form.icon.offsetX')"
+              :modelValue='props.options.text.offsetX'
+              @update:modelValue='props.options.text.offsetX = $event'
+            )
+        .field.is-horizontal
+          .field-body
+            OffsetField(
+              axis='y'
+              :title="$t('form.icon.offsetY')"
+              :modelValue='props.options.text.offsetY'
+              @update:modelValue='props.options.text.offsetY = $event'
+            )
 
 </template>
 

@@ -26,6 +26,7 @@ function valid(s) {
     && within(part.depth, 0.1, 50) && within(part.size, 0.1, 2100);
   const kc = s?.keychain;
   return s && typeof s.standEnabled === 'boolean' && typeof s.clearanceEnabled === 'boolean'
+    && (s.standDepthRatio === null || (Number.isFinite(s.standDepthRatio) && s.standDepthRatio > 0))
     && within(s.width, 30, 2000) && within(s.height, 20, 1600) && within(s.depth, 0.4, 100) && within(s.heartDepth, 0.1, 200)
     && [s.topRadius, s.standRadius].every(r => Number.isFinite(r) && r >= 0)
     && [0, 90, 180, 270].includes(s.leftRotation)
@@ -104,7 +105,7 @@ onMounted(() => watch(settings, (_, previous, onCleanup) => {
     return;
   }
   // Resizing can shorten an edge below the previous corner radius.
-  const limits = radiusLimits(settings.width, settings.height, settings.depth, settings.clearanceEnabled);
+  const limits = radiusLimits(settings);
   settings.topRadius = Math.min(settings.topRadius, limits.topRadius);
   settings.standRadius = Math.min(settings.standRadius, limits.standRadius);
   busy.value = true;

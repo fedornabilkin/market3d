@@ -31,6 +31,32 @@ describe('SteleGenerator', () => {
     expect(restoreSteleSettings(settings).clearanceEnabled).toBe(false);
   });
 
+  it('scales a custom stand depth with the stele and leaves enough material around the slot', async () => {
+    const settings = { ...defaultSteleSettings(), standDepthRatio: 12.75 / 40 };
+    for (const [width, plate, expected] of [[40, 3, 12.75], [80, 3, 25.5], [30, 11, 14]]) {
+      Object.assign(settings, { width, depth: plate });
+      const { stand } = createStele(settings);
+      const { geometry } = await buildPrintableModel([{ id: 'base', object: stand, isBase: true }]);
+      geometry.computeBoundingBox();
+      expect(geometry.boundingBox.getSize(new Vector3()).y).toBeCloseTo(expected);
+      geometry.dispose();
+    }
+    expect(restoreSteleSettings(settings).standDepthRatio).toBe(settings.standDepthRatio);
+  });
+
+  it.each([['Ю', 'ЛЮБЛЮ'], ['ЮЛИЯ', 'Ю'], ['*Ю*', '*Юлия*']])(
+    'prints uppercase Cyrillic Yu in both inscriptions (%s, %s)', async (left, right) => {
+      const settings = defaultSteleSettings();
+      settings.left.message = left;
+      settings.right.message = right;
+      const { body } = createStele(settings);
+      const { geometry, validation } = await buildPrintableModel([{ id: 'backing', object: body, isBase: true }]);
+      expect(validation.componentCount).toBe(1);
+      expect(validation.diagnostics).toEqual([]);
+      geometry.dispose();
+    },
+  );
+
   it.each([
     [40, 30, 'Я', 'VSQR', 'topRight', 3, 3, 3, 0],
     [40.75, 30.5, 'Я', 'VSQR', 'topRight', 2.75, 1.25, 2.125, 0],
@@ -61,11 +87,11 @@ describe('SteleGenerator', () => {
       const { min, max } = geometry.boundingBox;
       expect(min.z).toBeCloseTo(0);
       if (id === 'stand') {
-        const dims = standDimensions(width, height, depth);
+        const dims = standDimensions(settings);
         expect(max.x - min.x).toBeCloseTo(dims.width);
         expect(max.z).toBeCloseTo(dims.height);
         const hole = stand.geometry.parameters.shapes.holes[0].getPoints();
-        const clearance = 0.2 * Math.min(1, width / 196.9, height / 141.8);
+        const clearance = Math.min(0.15, 0.2 * width / 196.9, 0.2 * height / 141.8);
         expect(Math.max(...hole.map(p => p.x)) * 2 - dims.tenon).toBeCloseTo(2 * clearance, 6);
         expect(Math.max(...hole.map(p => p.y)) * 2 - depth).toBeCloseTo(2 * clearance, 6);
         expect(dims.depth - depth - 2 * clearance).toBeGreaterThanOrEqual(2);
@@ -94,7 +120,8 @@ describe('SteleGenerator', () => {
   });
 
   it('rotates only the left text clockwise about its centre even with unequal scale factors', () => {
-    const settings = { ...defaultSteleSettings(), width: 80 };
+    expect(defaultSteleSettings().leftRotation).toBe(90);
+    const settings = { ...defaultSteleSettings(), width: 80, leftRotation: 0 };
     settings.left.message = 'VSQR';
     const { body } = createStele(settings);
     for (const rotation of [90, 180, 270, 0]) {
@@ -108,13 +135,15 @@ describe('SteleGenerator', () => {
 
   it.each([['top', 'topRight'], ['left', 'topLeft']])('restores legacy %s settings for the new controls', (oldPlacement, expected) => {
     const old = { ...defaultSteleSettings(), width: 190, height: 135 };
-    for (const key of ['depth', 'topRadius', 'standRadius', 'leftRotation', 'heartDepth', 'clearanceEnabled']) delete old[key];
+    for (const key of ['depth', 'topRadius', 'standRadius', 'leftRotation', 'heartDepth', 'clearanceEnabled', 'standDepthRatio']) delete old[key];
     old.keychain.placement = oldPlacement;
     old.left.size = 20;
     const restored = restoreSteleSettings(old);
     expect(restored.depth).toBeCloseTo(6 * 190 / 196.9);
     expect(restored.heartDepth).toBeCloseTo(6.8 * 190 / 196.9);
     expect(restored.clearanceEnabled).toBe(true);
+    expect(restored.standDepthRatio).toBeNull();
+    expect(restored.leftRotation).toBe(0);
     expect(restored.left.size).toBeCloseTo(20 * 190 / 196.9);
     expect(restored.keychain.placement).toBe(expected);
     expect(restoreSteleSettings(restored)).toEqual(restored);

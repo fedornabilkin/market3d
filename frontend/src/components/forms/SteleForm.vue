@@ -1,13 +1,44 @@
 <script setup>
-import { computed } from 'vue';
+import { computed, ref, watch } from 'vue';
 import DimensionField from './DimensionField.vue';
+import OffsetField from './OffsetField.vue';
 import TextForm from './Text.vue';
 import Keychain from './Keychain.vue';
-import { radiusLimits, standDimensions, stelePlacements } from '@/v3d/generator/SteleGenerator';
+import { maxStandDepth, radiusLimits, standDimensions, stelePlacements } from '@/v3d/generator/SteleGenerator';
 
 const props = defineProps(['options', 'unit']);
-const stand = computed(() => standDimensions(props.options.width, props.options.height, props.options.depth, props.options.clearanceEnabled));
-const limits = computed(() => radiusLimits(props.options.width, props.options.height, props.options.depth, props.options.clearanceEnabled));
+const stand = computed(() => standDimensions(props.options));
+const limits = computed(() => radiusLimits(props.options));
+const standDepth = ref();
+watch(() => stand.value.depth, depth => { standDepth.value = depth; }, { immediate: true });
+
+function updateStandDepth(value) {
+  standDepth.value = value;
+  if (Number.isFinite(value) && value >= stand.value.minDepth && value <= maxStandDepth) {
+    props.options.standDepthRatio = value / props.options.width;
+  }
+}
+
+function finishStandDepth() {
+  if (standDepth.value === '') props.options.standDepthRatio = null;
+  standDepth.value = stand.value.depth;
+}
+
+const diagonals = [
+  { axis: 'x', sign: 1, increase: 'upRight', decrease: 'downLeft' },
+  { axis: 'y', sign: -1, increase: 'upLeft', decrease: 'downRight' },
+];
+
+// Keep saved positions in print-bed coordinates. Each control moves one mm along its diagonal.
+function diagonalOffset(text, sign) {
+  return (sign * text.offsetX + text.offsetY) * Math.SQRT1_2;
+}
+
+function setDiagonalOffset(text, sign, value) {
+  const delta = (value - diagonalOffset(text, sign)) * Math.SQRT1_2;
+  text.offsetX += sign * delta;
+  text.offsetY += delta;
+}
 </script>
 
 <template lang="pug">
@@ -40,6 +71,7 @@ const limits = computed(() => radiusLimits(props.options.width, props.options.he
   .columns.is-multiline
     .column
       p {{ $t('stele.dimensions', stand) }}
+      DimensionField(:modelValue="standDepth" :label="$t('stele.standDepth')" :unit="unit" :min="stand.minDepth" :max="maxStandDepth" :step="1" @update:modelValue="updateStandDepth" @change="finishStandDepth")
       label.checkbox
         input(type="checkbox" v-model="options.clearanceEnabled")
         span.is-size-7 {{ $t('stele.includeClearance') }}
@@ -54,6 +86,16 @@ const limits = computed(() => radiusLimits(props.options.width, props.options.he
             input#stele-stand-color.gen-color-input(type="color" v-model="options.standColor")
 template(v-for="side in ['left', 'right']" :key="side")
   TextForm(:options="{ text: options[side] }" :label="$t('stele.' + side)" :unit="unit")
+    template(#offsets)
+      .field.is-horizontal(v-for="direction in diagonals" :key="direction.axis")
+        .field-body
+          OffsetField(
+            diagonal :axis="direction.axis"
+            :title="[$t('stele.' + direction.increase), $t('stele.' + direction.decrease)].join(' / ')"
+            :increaseTitle="$t('stele.' + direction.increase)" :decreaseTitle="$t('stele.' + direction.decrease)"
+            :modelValue="Number(diagonalOffset(options[side], direction.sign).toFixed(6))"
+            @update:modelValue="setDiagonalOffset(options[side], direction.sign, $event)"
+          )
     template(v-if="side === 'left'" #controls)
       .field
         .control
