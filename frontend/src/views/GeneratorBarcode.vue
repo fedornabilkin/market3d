@@ -3,7 +3,7 @@
   .generator-layout
     .generator-sidebar
       .container-settings(v-if="menuVisible()")
-        BarcodeMenu(:v3dFacade="v3dFacade" :initData="shareData" @generating="generating" @exportReady="exportReady")
+        BarcodeMenu(ref="generatorMenu" :v3dFacade="v3dFacade" :initData="shareData" @generating="generating" @exportReady="exportReady")
 
     .generator-main
       DonateCard
@@ -26,14 +26,14 @@
           span.icon
             i.fa.fa-calendar-day(aria-hidden="true")
           span.is-hidden-mobile {{$t('e.downloadHistory')}}
-          span ({{ storeExport.getCollection().length }})
+          span ({{ historyStore.getCollection().length }})
 
 ExportModal(v-if="exportModalVisible" :isActive="exportModalVisible" :warning="exportWarning" @close="exportModalVisible=false")
 
 HistoryModal(
   v-if="historyDownloadModalVisible"
   :isActive="historyDownloadModalVisible"
-  :store="storeExport"
+  :store="historyStore"
   :title="$t('e.downloadHistory')"
   @recovery="recoveryModel"
   @close="historyDownloadModalVisible=false"

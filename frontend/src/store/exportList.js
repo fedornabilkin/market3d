@@ -37,7 +37,8 @@ export function useExportList () {
   }
 
   const add = (item, max = getLimit()) => {
-    collection.value.unshift(item)
+    // Keep the same snapshot in memory as in localStorage while the form changes.
+    collection.value.unshift(JSON.parse(JSON.stringify(item)))
     if(collection.value.length > max) {
       collection.value.pop()
     }

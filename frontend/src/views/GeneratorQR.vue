@@ -68,9 +68,9 @@
       :placement="tp('left')"
       :next-button-props="{ children: 'Готово' }"
     )
-  GeneratorLayout(:settingsReady="qrMenuVisible()" :isGenerating="isGenerating" :tooltip="randomTooltip.content")
+  GeneratorLayout(:settingsReady="sceneReady" :isGenerating="isGenerating" :tooltip="randomTooltip.content")
     template(#settings)
-      QRCodeMenu(:v3dFacade="v3dFacade" :initData="shareData" @generating="generating" @exportReady="exportReady")
+      QRCodeMenu(ref="generatorMenu" :v3dFacade="v3dFacade" :initData="shareData" @generating="generating" @exportReady="exportReady")
 
     ExportPanel(
       v-if="expSettings.active"
@@ -85,7 +85,7 @@
         span.icon
           i.fa.fa-calendar-day(aria-hidden="true")
         span.is-hidden-mobile {{$t('e.downloadHistory')}}
-        span ({{ storeExport.getCollection().length }})
+        span ({{ historyStore.getCollection().length }})
 
       button.button.is-small.gen-export-btn(v-if="storeExport.getDownloadAll() > 0")
         span.icon
@@ -98,7 +98,7 @@ ExportModal(v-if="exportModalVisible" :isActive="exportModalVisible" :warning="e
 HistoryModal(
   v-if="historyDownloadModalVisible"
   :isActive="historyDownloadModalVisible"
-  :store="storeExport"
+  :store="historyStore"
   :title="$t('e.downloadHistory')"
   @recovery="recoveryModel"
   @close="historyDownloadModalVisible=false"
@@ -163,8 +163,6 @@ export default {
       exportSTL: _genExportSTL,
       exportOBJ: _genExportOBJ,
       export3MF: _genExport3MF,
-      recoveryModel: _genRecoveryModel,
-      menuVisible: _genMenuVisible,
       ...rest
     } = gen;
     return { tp, ...rest };
@@ -187,7 +185,6 @@ export default {
       shareModalVisible: false,
       shareData: null,
       exportTimer: 5000,
-      isRecovery: false,
       tourStore: null,
       tourCurrent: 0,
     };
@@ -301,9 +298,6 @@ export default {
     onTourChange(idx) {
       this.tourStore?.markStepSeen(QR_STEPS[idx]);
     },
-    qrMenuVisible() {
-      return !this.isRecovery && this.v3dFacade.initialized;
-    },
     startAnimation() {
       this.v3dFacade.startAnimation((time) => {
         this.v3dFacade.getBox().animate(this.autoRotation, time);
@@ -397,11 +391,6 @@ export default {
           window.location.hash = '';
         }
       }
-    },
-    recoveryModel(item) {
-      this.isRecovery = true;
-      this.shareData = JSON.parse(item.options);
-      setTimeout(() => { this.isRecovery = false; }, 500);
     },
   },
 }

@@ -1,11 +1,10 @@
 <script setup>
+import { computed } from 'vue'
+
 const emit = defineEmits(['recovery'])
 const props = defineProps(['store', 'title'])
 
-let items = []
-if (props.store) {
-  items = props.store.getCollection()
-}
+const items = computed(() => props.store?.getCollection() ?? [])
 
 const dateTimeFormat = (dt, format= {
   year: 'numeric',
@@ -37,7 +36,7 @@ table.table.is-striped.is-fullwidth(v-if="items.length")
   tbody
     tr(v-for="item in items", :key="item.date")
       td
-        img(v-if="item.img.src" :src="item.img.src" width="100")
+        img(v-if="item.img?.src" :src="item.img.src" width="100")
       td
         button(@click="recovery(item)") {{ $t('e.loadItem') }}
       td

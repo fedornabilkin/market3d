@@ -2,6 +2,7 @@ import { ref, reactive, markRaw, onBeforeUnmount } from 'vue';
 import { ElMessage } from 'element-plus';
 import { V3DFacade } from '@/v3d/V3DFacade';
 import { useExportList } from '@/store/exportList';
+import { compatibleSettings, restoreSettings } from './generatorHistory';
 import { Share } from '@/entity/share';
 import { sendExportScreenshot } from '@/service/sendExportScreenshot';
 
@@ -156,11 +157,20 @@ export function useGenerator({ containerId = 'container3d', fileName, exportTime
   }
 
   function fillExportList() {
-    const list = JSON.parse(window.localStorage.getItem(storeExport.keyStore)) || [];
+    let list;
+    let readable = true;
+    try {
+      list = JSON.parse(window.localStorage.getItem(storeExport.keyStore) ?? '[]');
+      if (!Array.isArray(list)) throw new TypeError('Invalid download history');
+    } catch {
+      // Do not overwrite an unreadable history on the next export.
+      readable = false;
+      list = [];
+    }
     const collection = list.map((item) => new Share(item));
     storeExport.fillCollection(collection);
     storeExport.setCallback((coll) => {
-      window.localStorage.setItem(storeExport.keyStore, JSON.stringify(coll));
+      if (readable) window.localStorage.setItem(storeExport.keyStore, JSON.stringify(coll));
     });
     let downloadAll = window.localStorage.getItem(storeExport.keyStoreAll);
     if (collection.length > 0 && collection.length > downloadAll) {
@@ -169,8 +179,15 @@ export function useGenerator({ containerId = 'container3d', fileName, exportTime
     storeExport.setDownloadAll(downloadAll);
   }
 
+  const generatorMenu = ref(null);
+  const historyStore = {
+    getCollection: () => storeExport.getCollection().filter(item =>
+      compatibleSettings(generatorMenu.value?.options, item.options)),
+    removeItem: storeExport.removeItem,
+  };
+
   function recoveryModel(item) {
-    options.value = JSON.parse(item.options);
+    restoreSettings(generatorMenu.value, item.options);
   }
 
   return {
@@ -193,6 +210,8 @@ export function useGenerator({ containerId = 'container3d', fileName, exportTime
     export3MF,
     exportPNG,
     fillExportList,
+    generatorMenu,
+    historyStore,
     recoveryModel,
   };
 }
