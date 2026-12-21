@@ -1,5 +1,6 @@
 /* Each visual style is independent of the light/dark preference. */
 .app-layout {
+  --page-width: 1440px;
   --ink: #242541;
   --muted: #59617b;
   --paper: #fff;
@@ -91,6 +92,21 @@ html.dark .app-layout[data-design="mallow"] {
   transition: background-color .18s, color .18s, box-shadow .18s, transform .18s, border-color .18s;
 }
 
+/* Keep the full-width background and center the content on wide screens. */
+#app, .app-layout { margin-inline: auto; width: 100%; }
+#app .app-layout:not(.is-constructor) > .app-body,
+#app .navbar, #app .footer .container {
+  width: 100%;
+  max-width: var(--page-width);
+  margin-inline: auto;
+  min-width: 0;
+}
+
+@media (max-width: 1023px) {
+  /* Leave room for negative row margins on pages with a column grid. */
+  #app .app-body > .container:not(.is-fluid, .home-page) { padding-inline: 12px; }
+}
+
 /* Compact navigation. All links keep their original destinations and order. */
 #app .app-header {
   background: var(--paper);
@@ -100,8 +116,6 @@ html.dark .app-layout[data-design="mallow"] {
   background: transparent;
   display: flex;
   align-items: center;
-  max-width: 1440px;
-  margin: auto;
   padding: 8px 20px;
   gap: var(--space);
 }
@@ -170,20 +184,21 @@ html.dark .app-layout[data-design="mallow"] {
   #app .navbar .navbar-brand img { width: 80px; }
 }
 
-/* Existing footer tools, then the style selector and discussion link. */
+/* Keep the selector and discussion link together even when tools wrap. */
 #app .footer {
-  padding: 20px var(--space) max(16px, env(safe-area-inset-bottom));
+  padding: 10px var(--space) max(10px, env(safe-area-inset-bottom));
   background: var(--paper);
   color: var(--muted);
   border-top: 1px solid var(--line);
 }
-#app .footer .columns {
+#app .footer .container, #app .footer .columns {
   display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin: 0;
+  align-items: center;
   justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
 }
+#app .footer .columns { margin: 0; gap: 6px; }
 #app .footer .column { padding: 0; flex: none; }
 #app .footer .button, #app .gen-donate-card .button {
   background: var(--soft);
@@ -208,43 +223,33 @@ html.dark .app-layout[data-design="mallow"] {
 }
 #app .footer .share-buttons a:hover { color: var(--accent); }
 #app .footer .dropdown-menu { inset: auto 0 100% auto; }
-.footer-bottom {
-  position: relative;
-  margin-top: 16px;
-  padding-top: 16px;
-  border-top: 1px solid var(--line);
-  text-align: center;
-}
-.footer-right { margin-top: 12px; font-size: 13px; }
+.footer-right { font-size: 13px; white-space: nowrap; }
 #app .footer-right a { color: inherit; }
-@media (min-width: 960px) {
-  .footer-right { position: absolute; right: 0; bottom: 0; }
-}
-.design-controls { display: grid; justify-items: center; gap: 8px; }
-.design-picker, .design-picker button, .picker-label, .design-vote {
+.design-controls, .design-picker, .design-picker button, .design-vote {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 6px;
+  white-space: nowrap;
 }
+.design-controls { gap: 12px; }
 .design-picker {
   background: var(--tint);
   border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent);
-  padding: 4px;
-  border-radius: calc(var(--edge) + 5px);
-  gap: 4px;
+  padding: 3px;
+  border-radius: calc(var(--edge) + 4px);
+  gap: 2px;
 }
-.design-picker button, .picker-label {
-  min-height: 44px;
+.design-picker button {
+  min-height: var(--tap);
+  font-size: 13px;
   font-weight: 750;
-  font-size: 14px;
   border-radius: var(--edge);
-  padding: 0 14px;
+  padding: 0 10px;
   color: var(--ink);
   background: transparent;
   border: 0;
 }
-.picker-label { color: var(--accent); }
 .design-picker button:hover { background: var(--soft); }
 .design-picker button[aria-pressed=true] {
   background: var(--paper);
@@ -262,22 +267,40 @@ html.dark .app-layout[data-design="mallow"] {
 .swatch.cloud { background: linear-gradient(140deg,#9686ff,#5741c8); border-radius: 7px; }
 .swatch.draft { background: #186cbe; border-radius: 3px; }
 .swatch.mallow { background: linear-gradient(140deg,#ff9b72,#b22d64); border-radius: 50%; }
-#app .design-vote { color: var(--accent); font-size: 14px; font-weight: 650; min-height: 40px; }
+#app .design-vote { color: var(--accent); font-size: 13px; font-weight: 700; min-height: 44px; }
 .design-vote .fa-telegram { font-size: 19px; }
-.design-vote .fa-arrow-up { transform: rotate(45deg); font-size: 12px; }
 .design-vote:hover span { text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 1240px) {
+  .design-controls { order: 1; }
+  .design-picker button { padding-inline: 6px; }
+}
+@media (max-width: 1023px) {
+  .design-controls { flex-basis: 100%; }
+}
+@media (max-width: 700px) {
+  #app .footer .columns { display: contents; }
+}
 @media (max-width: 560px) {
-  .design-picker { display: grid; width: 100%; grid-template-columns: repeat(3, 1fr); gap: 2px; }
-  .picker-label { grid-column: 1/-1; min-height: 32px; }
-  .design-picker button { padding: 0 2px; gap: 4px; font-size: 13px; }
-  .design-picker .swatch { width: 16px; height: 16px; }
-  #app .design-vote { font-size: 13px; }
+  #app .footer { padding-inline: 8px; }
+  #app .footer .container { gap: 4px 8px; }
+  #app .footer .button { font-size: 13px; padding-inline: 8px; }
+  #app .footer .share-buttons { gap: 0; }
+  .footer-right { font-size: 12px; }
+  .design-controls { gap: 8px; }
+  .design-name { display: none; }
+  .design-picker button { width: 44px; }
+  .design-picker .swatch { width: 23px; height: 23px; }
+}
+
+@media (max-width: 350px) {
+  #app .footer .share-buttons a { width: 36px; }
 }
 
 /* Home. Keep shortcuts, demo, and details in reading order. */
 #app .home-page {
   padding: 0 20px;
   max-width: 1240px;
+  margin-inline: auto;
 }
 .home-page .hero-section {
   text-align: center;

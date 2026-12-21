@@ -159,6 +159,7 @@ article.product-card(:class="{ 'product-card--selected': selected }")
 
 <style scoped>
 .product-card {
+  container-type: inline-size;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -248,7 +249,7 @@ article.product-card(:class="{ 'product-card--selected': selected }")
 
 .product-card__order-row {
   display: grid;
-  grid-template-columns: minmax(105px, 1fr) 122px minmax(105px, 1fr);
+  grid-template-columns: minmax(0, 1fr) 122px minmax(0, 1fr);
   align-items: end;
   gap: 0.75rem;
   margin-top: 1rem;
@@ -329,9 +330,9 @@ article.product-card(:class="{ 'product-card--selected': selected }")
   color: var(--el-color-success);
 }
 
-@media (max-width: 480px) {
+@container (max-width: 438px) {
   .product-card__header {
-    grid-template-columns: 176px minmax(0, 1fr);
+    grid-template-columns: min(46%, 176px) minmax(0, 1fr);
     align-items: start;
     gap: 0.8rem;
   }
@@ -345,7 +346,7 @@ article.product-card(:class="{ 'product-card--selected': selected }")
   }
 
   .product-card__order-row {
-    grid-template-columns: minmax(80px, 1fr) 108px minmax(80px, 1fr);
+    grid-template-columns: minmax(0, 1fr) 108px minmax(0, 1fr);
     gap: 0.5rem;
   }
 

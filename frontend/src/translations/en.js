@@ -4,7 +4,7 @@ export default {
     cloud: 'Cloud',
     draft: 'Blueprint',
     mallow: 'Marshmallow',
-    vote: 'Vote for a design or share your ideas in our Telegram chat',
+    vote: 'Discuss design',
   },
   stele: {
     printHint: 'The stele lies flat for printing. With the stand enabled, choose separate parts to download two STLs.',
@@ -552,11 +552,13 @@ export default {
       subtitle: 'Build STL files in your browser — QR codes, license plates, Braille, coasters, 3D lettering and freeform assemblies.',
     },
     example: {
+      openQR: 'Create a QR code',
       title: 'STL model examples — QR codes, keychains and printable cards | vsqr',
       description: 'Gallery of ready-made 3D models: QR code STL files, text keychains, tags and printable QR cards. Each example includes presets — open it in the generator with one click.',
       keywords: 'stl examples, 3d models, qr code 3d, keychain stl, ready-made 3d printing models, make qr stl, 3d printable qr code, printable qr business card',
       h1: 'STL model examples for 3D printing',
-      subtitle: 'A showcase of models built with our generators — pick one and open it in the editor.',
+      subtitle: 'Watch the models come together and choose a generator to make your own.',
+      qrHint: 'To make a business card, menu or keychain, enter your link in the QR code generator. Choose the size, frame and label, then download the STL file for printing.',
       constructorBlock: {
         title: '3D Constructor — assemble your own model from primitives',
         text: 'If the generators feel limiting, open the 3D constructor. A scene with primitives (box, sphere, cylinder, torus, 3D text), grid-snap movement, boolean operations and STL import. Projects are saved in your browser, so you can return later. Export the finished build to STL or OBJ for 3D printing.',

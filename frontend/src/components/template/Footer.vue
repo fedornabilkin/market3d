@@ -21,24 +21,20 @@ footer.footer
       .column.is-narrow
         LanguageSelector
 
-    .footer-bottom
-      .design-controls
-        .design-picker(role="group" :aria-label="$t('design.title')")
-          span.picker-label
-            i.fas.fa-palette(aria-hidden="true")
-            | {{ $t('design.title') }}
-          button(
-            v-for="name in designs" :key="name" type="button"
-            :aria-pressed="design === name" @click="$emit('select-design', name)"
-          )
-            span.swatch(:class="name" aria-hidden="true")
-              i.fas.fa-check(v-if="design === name")
-            | {{ $t('design.' + name) }}
-        a.design-vote(:href="discussionUrl" target="_blank" rel="noopener noreferrer")
-          i.fab.fa-telegram(aria-hidden="true")
-          span {{ $t('design.vote') }}
-          i.fas.fa-arrow-up(aria-hidden="true")
-      .footer-right
-        a(href="/") vsqr.ru
-        | &nbsp;&copy; {{ (new Date()).getFullYear() }}
+    .design-controls
+      .design-picker(role="group" :aria-label="$t('design.title')")
+        button(
+          v-for="name in designs" :key="name" type="button"
+          :aria-label="$t('design.' + name)" :title="$t('design.' + name)"
+          :aria-pressed="design === name" @click="$emit('select-design', name)"
+        )
+          span.swatch(:class="name" aria-hidden="true")
+            i.fas.fa-check(v-if="design === name")
+          span.design-name {{ $t('design.' + name) }}
+      a.design-vote(:href="discussionUrl" target="_blank" rel="noopener noreferrer")
+        i.fab.fa-telegram(aria-hidden="true")
+        span {{ $t('design.vote') }}
+    .footer-right
+      a(href="/") vsqr.ru
+      | &nbsp;&copy; {{ (new Date()).getFullYear() }}
 </template>

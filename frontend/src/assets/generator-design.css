@@ -1,7 +1,8 @@
 /* Fit all seven generator templates to the same grid, including older Bulma forms. */
 #app .generator-page {
   padding: 8px 20px 16px;
-  max-width: 1440px;
+  width: 100%;
+  max-width: var(--page-width);
   margin: auto;
   color: var(--ink);
   --gap: 8px;

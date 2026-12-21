@@ -6,6 +6,13 @@ import { useSeoHeadI18n } from '@/composables/useSeoHead';
 
 useSeoHeadI18n('seo.example');
 
+const demos = [
+  { model: 'grz', route: 'GeneratorGRZ' },
+  { model: 'braille', route: 'GeneratorBraille' },
+  { model: 'coaster', route: 'GeneratorCoaster' },
+  { model: 'nametag', route: 'GeneratorNameTag' },
+];
+
 const items = {
   qr1: {
     url: 'https://clck.ru/3GwBgK',
@@ -68,7 +75,7 @@ const items = {
 </script>
 
 <template lang="pug">
-  .container.is-fluid
+  .container.is-fluid.examples-page
     Breadcrumbs
     .box
       .columns.is-vcentered
@@ -77,16 +84,21 @@ const items = {
           p.subtitle.is-4 {{ $t('seo.example.subtitle') }}
 
           article.message
-            .message-body
-              | Современный тренд: QR-код на 3D-принтере. Квадратная или прямоугольная карточка с вашим QR-кодом подходит для визитки, меню, инструкции или сувенира. Закодировать можно любую информацию и добавить подпись по желанию.
-          p.mb-4 Создайте свою 3D-модель QR-кода с помощью нашего онлайн-генератора STL. Просто введите информацию, настройте размер, рамку и подпись — сервис подготовит QR code STL, который можно скачать и распечатать на 3D-принтере.
+            .message-body {{ $t('seo.example.qrHint') }}
 
           router-link.button.is-primary.is-large(:to="{ name: 'GeneratorQR' }")
             span.icon
               i.fa.fa-cube
-            span {{ $t('g.goToGenerator') }}
+            span {{ $t('seo.example.openQR') }}
         .column.is-half
-          AnimationScene
+          AnimationScene(model="qr")
+
+    .demo-grid
+      router-link.demo-card.box(v-for="demo in demos" :key="demo.model" :to="{ name: demo.route }")
+        AnimationScene(:model="demo.model")
+        .demo-caption
+          span {{ $t('g.goTo' + demo.route) }}
+          i.fas.fa-arrow-right(aria-hidden="true")
 
     .columns
       .column.is-one-third
@@ -156,5 +168,45 @@ const items = {
 </template>
 
 <style scoped>
-
+.examples-page {
+  padding-inline: clamp(12px, 2vw, 20px);
+}
+.examples-page h1.title {
+  font: 800 clamp(26px, 3vw, 36px)/1.16 var(--headline);
+  letter-spacing: -.035em;
+  margin-bottom: 12px;
+}
+.examples-page h1.title + .subtitle {
+  margin-top: 0;
+  font-size: 18px;
+  line-height: 1.45;
+}
+.demo-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space);
+  margin-bottom: 24px;
+}
+.demo-card.box {
+  padding: 12px;
+  margin: 0;
+  border: 1px solid var(--line);
+}
+.demo-caption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 4px 2px;
+  font-weight: 750;
+}
+.demo-caption i { color: var(--accent); }
+.demo-card.box:hover { border-color: var(--accent); }
+@media (max-width: 1023px) {
+  .demo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+  .examples-page .message-body { padding: 12px; }
+  .demo-card.box { padding: 6px; }
+  .demo-caption { font-size: 13px; padding: 8px 4px 2px; }
+}
 </style>
