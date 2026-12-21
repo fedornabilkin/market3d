@@ -7,7 +7,7 @@ const props = defineProps(['options', 'unit'])
 <template lang="pug">
 .field
   label.label {{ $t("form.base.title") }}
-.box
+.box.base-settings
   .columns.is-multiline
     .column
       //.field.is-horizontal
@@ -24,11 +24,13 @@ const props = defineProps(['options', 'unit'])
       //            i.fa.fa-shapes
       DimensionField(v-model="options.base.width" :label="$t('form.width')" :unit="unit")
       DimensionField(v-model="options.base.height" :label="$t('form.height')" :unit="unit")
-      .field.is-horizontal
+      .field.is-horizontal.base-color
+        .field-label.is-small
+          label.label {{ $t('form.color') }}
         .field-body
           .field
             .control
-              input.gen-color-input(type='color' :value='options.base.color || "#ffffff"' @input='options.base.color = $event.target.value')
+              input.gen-color-input(:aria-label="$t('form.color')" type='color' :value='options.base.color || "#ffffff"' @input='options.base.color = $event.target.value')
 
     .column
       .field.is-horizontal

@@ -1,11 +1,11 @@
 <template lang="pug">
 .gen-toolbar
   .gen-toolbar-left
-    button.button.is-small.gen-toolbar-btn(@click="scannerModalVisible=true")
+    button.button.is-small.gen-toolbar-btn(@click="scannerModalVisible=true" :title="$t('form.scanQRButton')" :aria-label="$t('form.scanQRButton')")
       span.icon
         i.fa.fa-camera
       span.is-hidden-mobile {{$t('form.scanQRButton')}}
-    button.button.is-small.gen-toolbar-btn(@click="readModalVisible=true")
+    button.button.is-small.gen-toolbar-btn(@click="readModalVisible=true" :title="$t('form.readQRButton')" :aria-label="$t('form.readQRButton')")
       span.icon
         i.fa.fa-file
       span.is-hidden-mobile {{$t('form.readQRButton')}}
@@ -466,18 +466,4 @@ export default {
   display: flex;
   gap: 0.4rem;
 }
-
-.gen-toolbar-btn {
-  border-radius: 8px !important;
-  font-weight: 500;
-  border-color: #3273dc !important;
-  color: #3273dc !important;
-  background: transparent !important;
-  transition: all 0.15s ease;
-}
-.gen-toolbar-btn:hover {
-  background: #3273dc !important;
-  color: #fff !important;
-}
-
 </style>

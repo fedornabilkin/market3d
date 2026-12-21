@@ -75,13 +75,13 @@
         @export3MF="export3MF"
         @exportPNG="exportPNG"
       )
-        button.button.is-small.gen-export-btn(@click="historyDownloadModalVisible=true")
+        button.button.is-small.gen-export-btn(:title="$t('e.downloadHistory')" :aria-label="$t('e.downloadHistory') + ' ' + historyStore.getCollection().length" @click="historyDownloadModalVisible=true")
           span.icon
             i.fa.fa-calendar-day(aria-hidden="true")
           span.is-hidden-mobile {{ $t('e.downloadHistory') }}
           span ({{ historyStore.getCollection().length }})
 
-        button.button.is-small.gen-export-btn(v-if="storeExport.getDownloadAll() > 0")
+        button.button.is-small.gen-export-btn(:title="$t('e.downloadAll')" :aria-label="$t('e.downloadAll') + ' ' + storeExport.getDownloadAll()" v-if="storeExport.getDownloadAll() > 0")
           span.icon
             i.fa.fa-arrow-circle-down(aria-hidden="true")
           span.is-hidden-mobile {{ $t('e.downloadAll') }}

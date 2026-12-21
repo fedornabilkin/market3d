@@ -54,12 +54,12 @@ onBeforeUnmount(() => controls?.removeEventListener('change', renderScene));
     template(#settings)
       SteleMenu(ref="menu" :v3dFacade="v3dFacade" @generating="awaitModel(true)" @invalid="awaitModel(false)" @exportReady="exportReady")
     ExportPanel(v-if="options.stele" :disabled="!expSettings.active" :aria-busy="isGenerating" v-model:multiple="expSettings.multiple" v-model:ascii="expSettings.ascii" @exportSTL="exportSTL" @exportOBJ="exportOBJ" @export3MF="export3MF" @exportPNG="downloadPNG")
-      button.button.is-small.gen-export-btn(@click="historyDownloadModalVisible = true")
+      button.button.is-small.gen-export-btn(:title="$t('e.downloadHistory')" :aria-label="$t('e.downloadHistory') + ' ' + history.getCollection().length" @click="historyDownloadModalVisible = true")
         span.icon
           i.fa.fa-calendar-day
         span.is-hidden-mobile {{ $t('e.downloadHistory') }}
         span ({{ history.getCollection().length }})
-      button.button.is-small.gen-export-btn(v-if="storeExport.getDownloadAll() > 0")
+      button.button.is-small.gen-export-btn(:title="$t('e.downloadAll')" :aria-label="$t('e.downloadAll') + ' ' + storeExport.getDownloadAll()" v-if="storeExport.getDownloadAll() > 0")
         span.icon
           i.fa.fa-arrow-circle-down
         span.is-hidden-mobile {{ $t('e.downloadAll') }}

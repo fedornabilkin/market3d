@@ -1,21 +1,29 @@
 <script setup>
 import Header from "@/components/template/Header.vue";
 import Footer from "@/components/template/Footer.vue";
+import { ref } from 'vue';
+import { loadDesign, saveDesign } from './design';
 import { useRoute } from 'vue-router';
 
 const route = useRoute();
+const design = ref(loadDesign());
+
+function selectDesign(value) {
+  design.value = value;
+  saveDesign(value);
+}
 
 const isConstructor = () => route.name === 'Constructor';
 </script>
 
 <template lang="pug">
-  .app-layout(:class="{ 'is-constructor': isConstructor() }")
+  .app-layout(:data-design="design" :class="{ 'is-constructor': isConstructor() }")
     .app-header
       Header
     .app-body
       router-view
     .app-footer(v-if="!isConstructor()")
-      Footer
+      Footer(:design="design" @select-design="selectDesign")
 </template>
 
 <style scoped>

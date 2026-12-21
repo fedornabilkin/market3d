@@ -6,10 +6,10 @@
     span {{$t('e.title')}}
   .gen-export-actions
     .gen-export-group
-      button.button.is-primary.is-small.gen-export-btn(:disabled="disabled" @click="$emit('exportSTL')")
+      button.button.is-primary.is-small.gen-export-btn(:disabled="disabled" @click="$emit('exportSTL')" :title="$t('e.buttonStl')" :aria-label="$t('e.buttonStl')")
         span.icon
           i.fa.fa-cube
-        span {{$t('e.buttonStl')}}
+        span STL
       label.gen-export-option
         input.checkbox(type='checkbox' :checked='multiple' @change="$emit('update:multiple', $event.target.checked)")
         span {{ $t("e.multipleLabel") }}
@@ -18,10 +18,10 @@
         span ASCII
 
     .gen-export-group
-      button.button.is-info.is-small.gen-export-btn(:disabled="disabled" @click="$emit('exportOBJ')")
+      button.button.is-info.is-small.gen-export-btn(:disabled="disabled" @click="$emit('exportOBJ')" :title="$t('e.buttonObj')" :aria-label="$t('e.buttonObj')")
         span.icon
           i.fa.fa-cube
-        span {{$t('e.buttonObj')}}
+        span OBJ
 
       button.button.is-small.gen-export-btn.is-link(:disabled="disabled" @click="$emit('export3MF')")
         span.icon

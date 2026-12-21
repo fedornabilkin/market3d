@@ -22,7 +22,7 @@
         @export3MF="export3MF"
         @exportPNG="exportPNG"
       )
-        button.button.is-small.gen-export-btn(@click="historyDownloadModalVisible=true")
+        button.button.is-small.gen-export-btn(:title="$t('e.downloadHistory')" :aria-label="$t('e.downloadHistory') + ' ' + historyStore.getCollection().length" @click="historyDownloadModalVisible=true")
           span.icon
             i.fa.fa-calendar-day(aria-hidden="true")
           span.is-hidden-mobile {{$t('e.downloadHistory')}}

@@ -1,5 +1,5 @@
 <template lang="pug">
-.container
+.container.home-page
   el-tour(
     v-model="tourOpen"
     v-model:current="tourCurrent"
@@ -55,34 +55,27 @@
     h1.title.is-1 {{ $t('seo.main.h1') }}
     h2.subtitle.is-4 {{ $t('seo.main.subtitle') }}
     .hero-buttons(ref="heroButtonsRef")
-      router-link.button.is-primary.is-large(:to="{ name: 'GeneratorQR' }")
-        span.icon
-          i.fa.fa-qrcode
+      router-link.button(:to="{ name: 'GeneratorQR' }")
+        ModelIcon(model="QR")
         span {{ $t('g.goToGeneratorQR') }}
-      router-link.button.is-warning.is-large(:to="{ name: 'GeneratorGRZ' }")
-        span.icon
-          i.fa.fa-car
+      router-link.button(:to="{ name: 'GeneratorGRZ' }")
+        ModelIcon(model="GRZ")
         span {{ $t('g.goToGeneratorGRZ') }}
-      router-link.button.is-danger.is-large(:to="{ name: 'GeneratorBraille' }")
-        span.icon
-          i.fa.fa-braille
+      router-link.button(:to="{ name: 'GeneratorBraille' }")
+        ModelIcon(model="Braille")
         span {{ $t('g.goToGeneratorBraille') }}
-      router-link.button.is-danger.is-large.is-outlined(:to="{ name: 'GeneratorStele' }")
-        span.icon
-          i.fa.fa-heart
+      router-link.button(:to="{ name: 'GeneratorStele' }")
+        ModelIcon(model="Stele")
         span {{ $t('g.goToGeneratorStele') }}
-      router-link.button.is-link.is-large.is-outlined(:to="{ name: 'GeneratorCoaster' }")
-        span.icon
-          i.fa.fa-bullseye
-        span Подставки
-      router-link.button.is-success.is-large.is-outlined(:to="{ name: 'GeneratorNameTag' }")
-        span.icon
-          i.fa.fa-signature
-        span Надписи-брелоки
-      router-link.button.is-info.is-large(:to="{ name: 'Constructor' }")
-        span.icon
-          i.fa.fa-cubes
-        span 3D Конструктор
+      router-link.button(:to="{ name: 'GeneratorCoaster' }")
+        ModelIcon(model="Coaster")
+        span {{ $t('g.goToGeneratorCoaster') }}
+      router-link.button(:to="{ name: 'GeneratorNameTag' }")
+        ModelIcon(model="NameTag")
+        span {{ $t('g.goToGeneratorNameTag') }}
+      router-link.button(:to="{ name: 'Constructor' }")
+        ModelIcon(model="Constructor")
+        span {{ $t('g.goToConstructor') }}
 
   .animation-section.box(ref="examplesRef")
     .columns.is-vcentered
@@ -176,6 +169,7 @@ const MAIN_STEPS = [
 ];
 import PaymentMethodsButton from "@/components/monetisation/PaymentMethodsButton.vue";
 import SponsorList from "@/components/monetisation/SponsorList.vue";
+import ModelIcon from './ModelIcon.vue';
 import AnimationScene from "@/components/example/AnimationScene.vue";
 import { useTourStore } from '@/store/tour';
 import { useSeoHeadI18n } from '@/composables/useSeoHead';
@@ -186,6 +180,7 @@ export default {
     SponsorList,
     PaymentMethodsButton,
     AnimationScene,
+    ModelIcon,
   },
   setup() {
     useSeoHeadI18n('seo.main');
@@ -271,59 +266,3 @@ export default {
   },
 }
 </script>
-
-<style scoped>
-.hero-section {
-  text-align: center;
-  padding: 3rem 0;
-  margin-bottom: 3rem;
-}
-
-.hero-section .title {
-  margin-bottom: 1rem;
-}
-
-.hero-section .subtitle {
-  margin-bottom: 2rem;
-}
-
-.hero-buttons {
-  display: flex;
-  gap: 1rem;
-  justify-content: center;
-  flex-wrap: wrap;
-  margin-bottom: 1rem;
-}
-
-.animation-section {
-  margin-bottom: 3rem;
-}
-
-.features-section {
-  margin-bottom: 3rem;
-}
-
-.features-section > .title {
-  margin-bottom: 2rem;
-}
-
-.feature-card {
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-}
-
-.feature-card .card-content {
-  flex: 1;
-}
-
-.feature-card .card-header-title {
-  font-weight: 600;
-}
-
-@media screen and (max-width: 768px) {
-  .hero-section {
-    padding: 2rem 0;
-  }
-}
-</style>

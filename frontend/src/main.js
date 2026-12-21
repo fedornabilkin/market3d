@@ -15,7 +15,10 @@ import App from './App.vue';
 import '@fortawesome/fontawesome-free/css/all.css';
 import 'bulma/css/bulma.css';
 import 'bulma-prefers-dark/css/bulma-prefers-dark.css';
+import '@fontsource-variable/manrope';
 import '@/assets/theme.css';
+import '@/assets/design.css';
+import '@/assets/generator-design.css';
 
 const i18n = createI18n({
   locale: "ru",

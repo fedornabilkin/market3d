@@ -1,4 +1,11 @@
 export default {
+  design: {
+    title: 'Design',
+    cloud: 'Cloud',
+    draft: 'Blueprint',
+    mallow: 'Marshmallow',
+    vote: 'Vote for a design or share your ideas in our Telegram chat',
+  },
   stele: {
     printHint: 'The stele lies flat for printing. With the stand enabled, choose separate parts to download two STLs.',
     tour: {

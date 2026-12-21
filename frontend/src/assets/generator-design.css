@@ -1,0 +1,398 @@
+/* Fit all seven generator templates to the same grid, including older Bulma forms. */
+#app .generator-page {
+  padding: 8px 20px 16px;
+  max-width: 1440px;
+  margin: auto;
+  color: var(--ink);
+  --gap: 8px;
+  --field-edge: min(12px, var(--edge));
+}
+#app .generator-header {
+  text-align: left;
+  padding: 0;
+  margin: 0 0 var(--space);
+}
+#app .generator-header .title {
+  font: 800 clamp(22px, 2vw, 30px)/1.2 var(--headline);
+  letter-spacing: -.035em;
+  color: var(--ink);
+  margin: 0;
+}
+#app .generator-header .subtitle {
+  margin: 6px 0 0;
+  color: var(--muted);
+  line-height: 1.5;
+  font-size: 14px;
+}
+#app .generator-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 55fr) minmax(0, 45fr);
+  gap: 20px;
+  align-items: start;
+}
+#app .generator-main { position: sticky; top: 12px; }
+#app .container-settings {
+  max-height: calc(100dvh - 40px);
+  overflow: hidden auto;
+  padding: 0 4px 8px 0;
+  border-radius: 0;
+  scrollbar-color: var(--line) transparent;
+}
+#app :is(.gen-settings-panel,.gen-donate-card,.gen-export-panel,.gen-tooltip) {
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--lift);
+}
+#app .gen-settings-panel { background: var(--paper); }
+#app .gen-settings-header {
+  padding: 10px var(--space);
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+}
+#app :is(.gen-settings-header-title,.gen-export-title) {
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.35;
+  gap: 8px;
+}
+#app :is(.gen-settings-header-title,.gen-export-title) .icon { color: var(--accent); }
+#app .gen-toolbar { margin-bottom: var(--gap); }
+#app .gen-toolbar-left { display: flex; gap: var(--gap); }
+#app .gen-toolbar-btn .is-hidden-mobile { display: none; }
+#app .gen-toolbar-btn .icon { margin: 0; }
+#app .generator-page :is(.gen-io-btn,.gen-toolbar-btn,.gen-export-btn,.gen-export-option) {
+  background: var(--paper);
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 700;
+  border: 1px solid var(--line);
+  border-radius: var(--edge) !important;
+  box-shadow: none;
+  min-height: var(--tap);
+  padding: 0 12px;
+}
+#app .generator-page :is(.gen-io-btn,.gen-toolbar-btn) {
+  padding: 0;
+  width: var(--tap);
+  height: var(--tap);
+  font-size: 15px;
+}
+#app .generator-page :is(.gen-io-btn,.gen-toolbar-btn,.gen-export-btn,.gen-export-option):hover {
+  background: var(--tint);
+  border-color: var(--accent);
+}
+#app .generator-page .gen-export-btn.is-primary {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: var(--accent);
+}
+#app .gen-settings-body {
+  padding: var(--space);
+  color: var(--ink);
+  background: var(--paper);
+  font-size: 14px;
+  container-type: inline-size;
+}
+#app .gen-settings-body :is(.label,.checkbox,.radio) {
+  color: var(--ink);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#app .gen-settings-body .label { font-size: 14px; font-weight: 750; }
+#app .gen-settings-body .help { color: var(--muted); line-height: 1.45; }
+#app .gen-settings-body .box {
+  padding: 12px;
+  margin: 0 0 12px;
+  border-radius: min(16px, var(--radius));
+  border: 1px solid var(--line);
+  background: var(--soft) !important;
+  box-shadow: none;
+  color: var(--ink);
+}
+#app .gen-settings-body .field.is-horizontal {
+  display: flex;
+  gap: var(--gap);
+  align-items: center;
+  margin: 0 0 var(--gap);
+  min-width: 0;
+}
+#app .gen-settings-body .field.is-horizontal:last-child { margin-bottom: 0; }
+#app .gen-settings-body .field-label {
+  margin: 0;
+  padding: 0;
+  text-align: left;
+  flex: 0 0 min(36%, 116px);
+}
+#app .gen-settings-body .field-label .label {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.35;
+}
+#app .gen-settings-body :is(.field-body,.control,.field-body > .field,.column) { min-width: 0; }
+#app .gen-settings-body .field-body { flex: 1; }
+#app .gen-settings-body .field-body > .field:only-child { margin: 0; }
+#app .gen-settings-body .columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px var(--space);
+  margin: 0;
+}
+#app .gen-settings-body .columns:not(:last-child) { margin-bottom: 12px; }
+#app .gen-settings-body .column { padding: 0; width: auto; }
+#app .gen-settings-body .column:only-child { grid-column: 1/-1; }
+#app .gen-settings-body :is(.field.form-bg-diff,.field.gen-activation) {
+  border-radius: var(--edge);
+  background: var(--tint) !important;
+  padding: 4px 12px;
+}
+#app .gen-settings-body .field.form-bg-diff .label { color: var(--accent); }
+#app .gen-settings-body :is(label.checkbox,label.radio,label.checkbox > .field) {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--gap);
+  min-height: var(--tap);
+  line-height: 1.4;
+  margin: 0;
+}
+#app .gen-settings-body .checkbox span.is-size-7 {
+  font-size: 13px !important;
+  font-weight: 550;
+}
+#app .generator-page :is(input[type=checkbox],input[type=radio]) {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  margin: 0;
+  cursor: pointer;
+  accent-color: var(--accent);
+}
+#app .gen-settings-body :is(.input,.textarea,.select select,.gen-color-input,.button) {
+  padding: 0 10px;
+  font-size: 14px;
+  line-height: 1.35;
+  font-weight: 550;
+  height: var(--tap);
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--field-edge);
+  color: var(--ink);
+  background: var(--paper);
+  box-shadow: none;
+  font-variant-numeric: tabular-nums;
+}
+#app .gen-settings-body input.gen-color-input { padding: 4px; width: var(--tap); }
+#app .gen-settings-body textarea.textarea { padding: 10px 12px; height: auto; min-height: 68px; }
+#app .gen-settings-body :is(.input,.textarea)::placeholder { color: var(--muted); }
+#app .gen-settings-body :is(.select,.select select) { height: var(--tap); width: 100%; }
+#app .gen-settings-body .select select { padding-right: 28px; }
+#app .gen-settings-body .select::after { border-color: var(--accent); }
+#app .gen-settings-body :is(.input,.textarea,select,.gen-color-input):focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--tint);
+  outline: none;
+}
+#app .gen-settings-body .field.has-addons { width: 100%; align-items: center; }
+#app .gen-settings-body .field.has-addons > .control:has(.input) { flex: 1; }
+#app .gen-settings-body .field.has-addons .input { width: 100%; }
+#app .gen-settings-body .field.has-addons > .control:has(+ .control) :is(.button,.input) {
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+#app .gen-settings-body .field.has-addons > .control:not(:first-child) :is(.button,.input) {
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+}
+
+#app .gen-settings-body .button.is-static {
+  width: var(--tap);
+  padding: 0;
+  font-size: 12px;
+  background: var(--tint);
+  color: var(--muted);
+}
+#app .gen-settings-body .offset-field .button { width: var(--tap); color: var(--accent); }
+#app .gen-settings-body .buttons.has-addons {
+  gap: 4px;
+  margin: 0;
+}
+#app .gen-settings-body .buttons.has-addons .button {
+  min-width: var(--tap);
+  margin: 0;
+  padding-inline: 8px;
+  white-space: normal;
+  height: auto;
+  min-height: var(--tap);
+  font-size: 13px;
+}
+#app .gen-settings-body .button:not(.is-static):hover { border-color: var(--accent); color: var(--accent); }
+#app .gen-settings-body .button:is(.is-selected,.is-primary,.is-link,.is-active,.is-info) {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+#app .gen-settings-body .lp-number-row {
+  display: grid;
+  grid-template-columns: 1fr 1.3fr 1fr 1fr auto 1.3fr;
+  gap: 4px;
+}
+#app .lp-number-field { min-width: 0; }
+#app .lp-number-row :is(input,select) { width: 100%; padding-inline: 3px; }
+#app .lp-number-row .select select { padding-right: 16px; }
+#app .lp-number-row .select::after { right: 7px; }
+#app .lp-number-sep { color: var(--muted); padding: 0; }
+#app .gen-settings-body .icon-grid-item {
+  width: var(--tap);
+  height: var(--tap);
+  border-radius: var(--field-edge);
+  border-color: var(--line);
+}
+#app .gen-settings-body .icon-grid-item.is-selected { background: var(--accent); border-color: var(--accent); }
+html.dark #app .gen-settings-body .icon-grid-item.is-selected img { filter: brightness(0); }
+#app .gen-settings-body .button.is-selected { transform: none; }
+#app .gen-settings-body .panel-tabs { margin: 0 0 8px; border: 0; }
+#app .gen-settings-body .panel-tabs ul { display: grid; grid-template-columns: repeat(5,1fr); gap: 4px; border: none; }
+#app .gen-settings-body .panel-tabs a {
+  height: var(--tap);
+  padding: 0;
+  border: none;
+  margin: 0;
+  color: var(--muted);
+  background: transparent;
+  border-radius: var(--edge);
+}
+#app .gen-settings-body .panel-tabs a:hover { background: var(--tint); }
+#app .gen-settings-body .panel-tabs .is-active a { color: var(--on-accent); background: var(--accent); }
+#app .panel-tabs .icon { margin: 0; }
+#app .panel-tabs .is-hidden-mobile { display: none; }
+
+/* Use the space in the form, including on split-screen tablets. */
+@container (max-width: 600px) {
+  #app .gen-settings-body .base-settings .columns { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #app .base-settings .column .field.is-horizontal:not(.base-color) { display: block; }
+  #app .base-settings .column .field-label { margin-bottom: 4px; }
+  #app .base-settings .column .field-label .label { font-size: 12px; }
+  #app .base-settings .column .field.base-color { gap: 12px; }
+  #app .gen-settings-body .columns { grid-template-columns: minmax(0,1fr); gap: 8px; }
+  #app .gen-settings-body .box { padding: 10px; }
+  #app .gen-settings-body .field:has(.offset-field,.buttons,.lp-number-row) { flex-wrap: wrap; }
+  #app .gen-settings-body .field:has(.offset-field,.buttons) > .field-body { flex-basis: 185px; }
+  #app .gen-settings-body .field:has(.offset-field,.buttons) > .field-label { flex: 1 1 88px; }
+  #app .gen-settings-body .qr-pick-buttons { display: grid; grid-auto-flow: column; }
+  #app .gen-settings-body .qr-pick-buttons .button { padding-inline: 3px; }
+}
+
+/* Preview and output stay in the same column and DOM order. */
+#app .gen-donate-card { margin-bottom: var(--gap); }
+#app .gen-donate-inner { padding: 8px var(--space); gap: var(--gap); flex-wrap: wrap; }
+#app .gen-donate-text {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap);
+  align-items: center;
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 650;
+}
+#app .gen-donate-text br { display: none; }
+#app .gen-donate-card .button { height: var(--tap); padding: 0 10px; }
+#app .gen-donate-card .payment-methods-button__icon { height: 19px; }
+#app .gen-progress-target { position: static; margin-bottom: var(--gap); }
+#app .gen-progress-bar {
+  height: 20px;
+  border-radius: var(--edge);
+  box-shadow: none;
+  background: var(--paper);
+}
+#app .gen-progress-fill { background: var(--tint); }
+#app .gen-progress-fill.is-active { background: color-mix(in srgb,var(--accent) 25%,var(--paper)); }
+#app .gen-progress-text { font-size: 12px; color: var(--accent); }
+#app .container-3d { z-index: 3; }
+#app #container3d {
+  border-radius: var(--radius);
+  box-shadow: var(--lift);
+  border: 1px solid var(--line);
+  background: #a0a0a0;
+}
+#app #container3d canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: contain;
+}
+#app .gen-tooltip {
+  margin-top: 12px;
+  padding: 12px var(--space);
+  font-size: 13px;
+  color: var(--muted);
+}
+#app .gen-export-panel { margin-top: 12px; padding: var(--space); }
+#app .gen-export-actions, #app .gen-export-group { gap: var(--gap); }
+#app .gen-export-group .gen-export-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 76px;
+  gap: 6px;
+  padding-inline: 8px;
+}
+#app .gen-export-btn .icon { margin: 0; }
+#app .gen-export-option { color: var(--ink); font-weight: 600; }
+#app .gen-export-btn .is-hidden-mobile { display: none; }
+#app .gen-export-btn:disabled { opacity: .55; }
+@media (min-width: 1024px) and (max-width: 1160px) {
+  #app .gen-export-group .gen-export-btn { min-width: 68px; }
+}
+@media (max-width: 1023px) {
+  #app .generator-page { padding: 0 12px 8px; }
+  #app .generator-layout { display: flex; flex-direction: column; gap: 12px; }
+  #app .generator-sidebar { width: 100%; }
+  #app .container-settings { max-height: none; padding: 0; overflow: visible; }
+  #app .generator-main { display: contents; }
+  #app .generator-main > * { width: 100%; margin: 0; }
+  #app .generator-page .container-3d {
+    position: sticky;
+    bottom: max(8px, env(safe-area-inset-bottom));
+    border-radius: var(--radius);
+    box-shadow: 0 0 0 4px var(--paper), 0 -8px 22px #15102a14;
+  }
+  #app #container3d { height: clamp(150px, 30svh, 320px); }
+  #app .gen-settings-body :is(input,textarea,select,button) {
+    scroll-margin-bottom: calc(clamp(150px, 30svh, 320px) + 32px);
+  }
+  #app .gen-settings-body :is(.input,.textarea,.select select) { font-size: 16px; }
+  #app .gen-settings-header { padding: 8px var(--space); }
+  #app .gen-donate-text { width: 100%; justify-content: space-between; }
+  #app .gen-export-group .gen-export-btn { flex: 1 0 72px; }
+}
+@media (max-width: 480px) {
+  #app .gen-settings-header-title { font-size: 14px; }
+  #app .gen-settings-header-title .icon { display: none; }
+  #app .gen-settings-body .field-label .label { font-size: 12px; }
+  #app .gen-donate-text { justify-content: center; }
+  #app .gen-export-group .gen-export-btn { min-width: 0; flex-basis: 60px; padding: 0 4px; }
+  #app .gen-export-group .gen-export-btn:is(.is-warning,.is-link,.is-info) .icon { display: none; }
+  #app .gen-export-group:last-child { display: grid; grid-template-columns: repeat(auto-fit,minmax(52px,1fr)); }
+}
+@media (max-width: 1023px) and (max-height: 500px) {
+  #app .generator-page .container-3d { position: static; }
+  #app #container3d { height: 74svh; }
+}
+#app .nametag-section--font label.button {
+  max-width: 100%;
+  white-space: normal;
+  height: auto;
+  min-height: var(--tap);
+  padding-block: 4px;
+  color: var(--accent);
+}
+#app .nametag-section--font .tag.is-info {
+  white-space: normal;
+  max-width: calc(100% - 32px);
+  height: auto;
+  overflow-wrap: anywhere;
+}
