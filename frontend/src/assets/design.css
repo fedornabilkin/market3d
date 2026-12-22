@@ -107,6 +107,9 @@ html.dark .app-layout[data-design="mallow"] {
   #app .app-body > .container:not(.is-fluid, .home-page) { padding-inline: 12px; }
 }
 
+/* Bulma reserves the scrollbar on html. Element Plus also subtracts it from body. */
+body.el-tour-parent--hidden { width: auto !important; }
+
 /* Compact navigation. All links keep their original destinations and order. */
 #app .app-header {
   background: var(--paper);

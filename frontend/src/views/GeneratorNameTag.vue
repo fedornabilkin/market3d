@@ -169,7 +169,6 @@ export default {
   mounted() {
     this.initScene();
     this.startAnimation();
-    this.maybeStartTour();
   },
   computed: {
     tourButtonTarget() {
@@ -179,22 +178,22 @@ export default {
       };
     },
     textTarget() {
-      return () => document.querySelector('.nametag-section--text');
+      return () => document.querySelector('.nametag-section--text .field.is-horizontal');
     },
     fontTarget() {
-      return () => document.querySelector('.nametag-section--font');
+      return () => document.querySelector('.nametag-section--font .field.is-horizontal');
     },
     backingTarget() {
-      return () => document.querySelector('.nametag-section--backing');
+      return () => document.querySelector('.nametag-section--backing .field.is-horizontal');
     },
     bevelTarget() {
-      return () => document.querySelector('.nametag-section--bevel');
+      return () => document.querySelector('.nametag-section--bevel .field.is-horizontal');
     },
     hollowTarget() {
-      return () => document.querySelector('.nametag-section--hollow');
+      return () => document.querySelector('.nametag-section--hollow .field.is-horizontal');
     },
     randomTarget() {
-      return () => document.querySelector('.nametag-section--random');
+      return () => document.querySelector('.nametag-section--random .field.is-horizontal');
     },
     sceneTarget() {
       return () => {
@@ -204,19 +203,6 @@ export default {
     },
   },
   methods: {
-    async maybeStartTour() {
-      if (!this.tourStore?.hasUnseen(NAMETAG_STEPS)) return;
-      const waitFor = (sel, tries = 40) =>
-        new Promise((resolve) => {
-          const tick = () => {
-            if (document.querySelector(sel) || tries-- <= 0) return resolve();
-            setTimeout(tick, 150);
-          };
-          tick();
-        });
-      await waitFor('.nametag-section--text');
-      this.tourStore.openFor('GeneratorNameTag');
-    },
     onTourDone() {
       if (this.tourStore) {
         this.tourStore.nameTagOpen = false;

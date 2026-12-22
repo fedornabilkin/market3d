@@ -162,7 +162,6 @@ export default {
   mounted() {
     this.initScene();
     this.startAnimation();
-    this.maybeStartTour();
   },
   computed: {
     tourButtonTarget() {
@@ -173,31 +172,31 @@ export default {
     },
     baseTarget() {
       return () => {
-        const el = document.querySelector('.coaster-section--base');
+        const el = document.querySelector('.coaster-section--base .buttons');
         return el && el.offsetWidth > 0 ? el : null;
       };
     },
     ringsTarget() {
       return () => {
-        const el = document.querySelector('.coaster-section--rings');
+        const el = document.querySelector('.coaster-section--rings > .field');
         return el && el.offsetWidth > 0 ? el : null;
       };
     },
     textTarget() {
       return () => {
-        const el = document.querySelector('.coaster-section--text');
+        const el = document.querySelector('.coaster-section--text > .field');
         return el && el.offsetWidth > 0 ? el : null;
       };
     },
     iconTarget() {
       return () => {
-        const el = document.querySelector('.coaster-section--icon');
+        const el = document.querySelector('.coaster-section--icon > .field');
         return el && el.offsetWidth > 0 ? el : null;
       };
     },
     keychainTarget() {
       return () => {
-        const el = document.querySelector('.coaster-section--keychain');
+        const el = document.querySelector('.coaster-section--keychain > .field');
         return el && el.offsetWidth > 0 ? el : null;
       };
     },
@@ -209,19 +208,6 @@ export default {
     },
   },
   methods: {
-    async maybeStartTour() {
-      if (!this.tourStore?.hasUnseen(COASTER_STEPS)) return;
-      const waitFor = (sel, tries = 40) =>
-        new Promise((resolve) => {
-          const tick = () => {
-            if (document.querySelector(sel) || tries-- <= 0) return resolve();
-            setTimeout(tick, 150);
-          };
-          tick();
-        });
-      await waitFor('.gen-settings-body');
-      this.tourStore.openFor('GeneratorCoaster');
-    },
     onTourDone() {
       if (this.tourStore) {
         this.tourStore.coasterOpen = false;

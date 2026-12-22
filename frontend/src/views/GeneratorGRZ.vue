@@ -139,7 +139,7 @@ export default {
     },
     settingsTarget() {
       return () => {
-        const el = document.querySelector('.gen-settings-body')
+        const el = document.querySelector('.gen-settings-body .lp-number-row')
         return el && el.offsetWidth > 0 ? el : null
       }
     },
@@ -153,21 +153,8 @@ export default {
   mounted() {
     this.initScene()
     this.startAnimation()
-    this.maybeStartTour()
   },
   methods: {
-    async maybeStartTour() {
-      if (!this.tourStore?.hasUnseen(GRZ_STEPS)) return
-      const waitFor = (sel, tries = 40) => new Promise((resolve) => {
-        const tick = () => {
-          if (document.querySelector(sel) || tries-- <= 0) return resolve()
-          setTimeout(tick, 150)
-        }
-        tick()
-      })
-      await waitFor('.gen-settings-body')
-      this.tourStore.openFor('GeneratorGRZ')
-    },
     onTourDone() {
       if (this.tourStore) {
         this.tourStore.grzOpen = false

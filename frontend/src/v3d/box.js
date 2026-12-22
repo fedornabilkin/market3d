@@ -119,6 +119,7 @@ export class Box {
     this.collectionNodes = {}
     this.sceneGraphRoot = undefined
     this.grid = undefined
+    this.gridMaterials = undefined
     this.controls = undefined
     this.renderer = undefined
     this.camera = undefined
@@ -562,8 +563,23 @@ export class Box {
     // Смещаем так, чтобы левый нижний угол оказался в мировом (0,0).
     group.position.set(half, half, 0)
     group.renderOrder = -1
+    this.gridMaterials = { thinMat, boldMat, tickMat, tickMatStrong }
     this.grid = group
     return this.grid
+  }
+
+  setBedPalette({ background, grid, ruler, minor, major }) {
+    this.scene.background.set(background)
+    const { thinMat, boldMat, tickMat, tickMatStrong } = this.gridMaterials
+    thinMat.color.set(grid)
+    thinMat.opacity = minor
+    boldMat.color.set(grid)
+    boldMat.opacity = major
+    tickMat.color.set(ruler)
+    tickMatStrong.color.set(ruler)
+    for (const child of this.grid.children) {
+      if (child.isSprite) child.material.color.set(ruler)
+    }
   }
 
   /**
@@ -579,12 +595,13 @@ export class Box {
     ctx.font = 'bold 96px sans-serif'
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
-    ctx.fillStyle = '#222222'
+    ctx.fillStyle = '#ffffff'
     ctx.fillText(text, canvas.width / 2, canvas.height / 2)
 
     const texture = new THREE.CanvasTexture(canvas)
     texture.minFilter = THREE.LinearFilter
     const material = new THREE.SpriteMaterial({
+      color: 0x222222,
       map: texture,
       transparent: true,
       depthTest: false,

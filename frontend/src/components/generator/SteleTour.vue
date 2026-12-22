@@ -3,13 +3,12 @@ import { onBeforeUnmount, ref, watch } from 'vue';
 import { useTourStore } from '@/store/tour';
 import { useTourPlacement } from '@/service/useTourPlacement';
 
-const props = defineProps({ ready: Boolean });
 const tour = useTourStore();
 const { tp } = useTourPlacement();
 const current = ref(0);
 const steps = [
   ['common.tourButton', '.gen-tour-btn', 'button', 'bottom'],
-  ['stele.body', '.stele-body', 'body', 'right'],
+  ['stele.body', '.stele-body .field.is-horizontal', 'body', 'right'],
   ['stele.stand', '.stele-stand-toggle', 'stand', 'right'],
   ['stele.text', '.gen-settings-body .form-bg--text', 'text', 'right'],
   ['stele.keychain', '.gen-settings-body .form-bg--keychain', 'loop', 'right'],
@@ -17,10 +16,6 @@ const steps = [
   ['stele.export', '.gen-export-panel', 'exports', 'top'],
 ];
 const keys = steps.map(([key]) => key);
-
-watch(() => props.ready, ready => {
-  if (ready && tour.hasUnseen(keys)) tour.steleOpen = true;
-}, { once: true, flush: 'post' });
 
 watch(() => tour.steleOpen, open => {
   if (open) {

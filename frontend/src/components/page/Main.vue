@@ -48,8 +48,8 @@
     el-tour-step(
       :target="generatorsTarget"
       title="Генераторы моделей"
-      description="Выберите генератор: QR-код, ГРЗ, шрифт Брайля или 3D-конструктор. Сейчас перейдём к генератору QR для продолжения тура."
-      :next-button-props="{ children: 'Перейти к генератору QR' }"
+      description="Здесь можно выбрать генератор. Откройте QR-код, чтобы попробовать создать модель."
+      :next-button-props="{ children: 'Открыть QR' }"
     )
   .hero-section
     h1.title.is-1 {{ $t('seo.main.h1') }}
@@ -156,7 +156,7 @@
 </template>
 
 <script>
-import { ref, onMounted, nextTick, watch } from 'vue';
+import { ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { storeToRefs } from 'pinia';
 
@@ -207,7 +207,7 @@ export default {
     const discussTarget = () => visibleEl(findNavbarItem('.gen-discuss-btn'));
     const socialTarget = () => visibleEl(findNavbarItem('.gen-tg-header-btn'));
     const themeTarget = () => visibleEl(findNavbarItem('.navbar-end .el-dropdown'));
-    const generatorsTarget = () => heroButtonsRef.value;
+    const generatorsTarget = () => heroButtonsRef.value?.querySelector('a');
     const footerExamplesTarget = () => {
       const btn = document.querySelector('.footer a.button.is-info');
       return visibleEl(btn?.closest('.column') || btn);
@@ -241,13 +241,6 @@ export default {
     };
 
     const onTourClose = () => {};
-
-    onMounted(async () => {
-      if (tourStore.hasUnseen(MAIN_STEPS)) {
-        await nextTick();
-        tourStore.openFor('Main');
-      }
-    });
 
     return {
       heroButtonsRef,

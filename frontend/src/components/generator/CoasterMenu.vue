@@ -32,6 +32,7 @@ Teleport(to="#gen-progress-target" v-if="teleportReady")
 </template>
 
 <script>
+import { settingsForExample } from '@/components/example/demoModels'
 import { markRaw } from 'vue';
 import CoasterForm from '@/components/forms/CoasterForm.vue';
 import CoasterGenerator from '@/v3d/generator/CoasterGenerator';
@@ -61,8 +62,8 @@ export default {
   components: {
     CoasterForm,
   },
-  data: () => ({
-    options: { ...defaultOptions },
+  data: vm => ({
+    options: settingsForExample(vm.$route, 'coaster') ?? { ...defaultOptions },
     unit: 'mm',
     isGenerating: false,
     progressGenerating: 0,

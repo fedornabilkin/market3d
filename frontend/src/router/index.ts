@@ -180,6 +180,11 @@ const routes: RouteRecordRaw[] = [
 
 const router = createRouter({
     history: createWebHistory(),
+    scrollBehavior(to, _from, savedPosition) {
+      if (savedPosition) return savedPosition;
+      if (to.path.startsWith('/generator/') && to.query.example) return { top: 0 };
+      return false;
+    },
     routes,
 })
 

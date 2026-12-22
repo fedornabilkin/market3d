@@ -32,6 +32,7 @@ Teleport(to="#gen-progress-target" v-if="teleportReady")
 </template>
 
 <script>
+import { settingsForExample } from '@/components/example/demoModels'
 import { markRaw } from 'vue';
 import NameTagForm from '@/components/forms/NameTagForm.vue';
 import NameTagGenerator from '@/v3d/generator/NameTagGenerator';
@@ -50,8 +51,8 @@ export default {
   components: {
     NameTagForm,
   },
-  data: () => ({
-    options: { ...defaultOptions },
+  data: vm => ({
+    options: settingsForExample(vm.$route, 'nametag') ?? { ...defaultOptions },
     unit: 'mm',
     isGenerating: false,
     progressGenerating: 0,

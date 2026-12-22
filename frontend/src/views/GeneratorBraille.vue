@@ -130,7 +130,6 @@ export default {
   mounted() {
     this.initScene()
     this.startAnimation()
-    this.maybeStartTour()
   },
   computed: {
     tourButtonTarget() {
@@ -141,7 +140,7 @@ export default {
     },
     settingsTarget() {
       return () => {
-        const el = document.querySelector('.gen-settings-body')
+        const el = document.querySelector('.gen-settings-body textarea')
         return el && el.offsetWidth > 0 ? el : null
       }
     },
@@ -153,18 +152,6 @@ export default {
     },
   },
   methods: {
-    async maybeStartTour() {
-      if (!this.tourStore?.hasUnseen(BRAILLE_STEPS)) return
-      const waitFor = (sel, tries = 40) => new Promise((resolve) => {
-        const tick = () => {
-          if (document.querySelector(sel) || tries-- <= 0) return resolve()
-          setTimeout(tick, 150)
-        }
-        tick()
-      })
-      await waitFor('.gen-settings-body')
-      this.tourStore.openFor('GeneratorBraille')
-    },
     onTourDone() {
       if (this.tourStore) {
         this.tourStore.brailleOpen = false

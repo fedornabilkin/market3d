@@ -32,6 +32,7 @@ Teleport(to="#gen-progress-target" v-if="teleportReady")
 </template>
 
 <script>
+import { settingsForExample } from '@/components/example/demoModels'
 import {markRaw} from 'vue';
 import GRZ from '@/components/forms/GRZ.vue';
 import GRZGenerator from '@/v3d/generator/GRZGenerator';
@@ -66,8 +67,8 @@ export default {
   components: {
     GRZ,
   },
-  data: () => ({
-    options: {...defaultOptions},
+  data: vm => ({
+    options: settingsForExample(vm.$route, 'grz') ?? {...defaultOptions},
     unit: 'mm',
     isGenerating: false,
     progressGenerating: 0,

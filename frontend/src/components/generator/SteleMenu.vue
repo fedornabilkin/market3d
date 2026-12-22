@@ -1,4 +1,6 @@
 <script setup>
+import { useRoute } from 'vue-router';
+import { settingsForExample } from '@/components/example/demoModels';
 import { onMounted, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import GeneratorSettingsPanel from './GeneratorSettingsPanel.vue';
@@ -10,7 +12,7 @@ import { createStele, defaultSteleSettings, radiusLimits, restoreSteleSettings, 
 const props = defineProps({ v3dFacade: { type: Object, required: true } });
 const emit = defineEmits(['generating', 'exportReady', 'invalid']);
 const { t } = useI18n();
-const settings = reactive(defaultSteleSettings());
+const settings = reactive(settingsForExample(useRoute(), 'stele')?.stele ?? defaultSteleSettings());
 const formError = ref('');
 const importError = ref('');
 const busy = ref(false);

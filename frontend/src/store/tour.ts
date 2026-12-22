@@ -77,9 +77,6 @@ export const useTourStore = defineStore('tour', {
       }
       return -1;
     },
-    hasUnseen(steps: string[]): boolean {
-      return this.firstUnseenIndex(steps) !== -1;
-    },
     startStepFor(steps: string[]): number {
       const idx = this.firstUnseenIndex(steps);
       return idx === -1 ? 0 : idx;

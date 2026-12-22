@@ -205,7 +205,6 @@ export default {
     this.initScene();
     this.startAnimation();
     this.getTooltip();
-    this.maybeStartGenTour();
   },
   computed: {
     tourButtonTarget() {
@@ -271,21 +270,6 @@ export default {
     },
   },
   methods: {
-    async maybeStartGenTour() {
-      const waitFor = (sel, tries = 40) => new Promise((resolve) => {
-        const tick = () => {
-          if (document.querySelector(sel) || tries-- <= 0) return resolve();
-          setTimeout(tick, 150);
-        };
-        tick();
-      });
-      if (this.tourStore?.hasUnseen(QR_STEPS)) {
-        await waitFor('.gen-settings-body');
-        await waitFor('.gen-tooltip');
-        await waitFor('.gen-export-panel');
-        this.tourStore.openFor('GeneratorQR');
-      }
-    },
     onGenTourDone() {
       if (this.tourStore) {
         this.tourStore.qrOpen = false;

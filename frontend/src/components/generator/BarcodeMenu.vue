@@ -39,6 +39,7 @@ Teleport(to="#gen-progress-target" v-if="teleportReady")
 </template>
 
 <script>
+import { settingsForExample } from '@/components/example/demoModels'
 import { Director } from "@/v3d/director";
 import {
   Barcode as BarcodeEntity,
@@ -84,8 +85,8 @@ export default {
     Barcode,
     Base,
   },
-  data: () => ({
-    options: defaultOptions,
+  data: vm => ({
+    options: settingsForExample(vm.$route, 'barcode') ?? defaultOptions,
     barcodePattern: null,
     unit: 'mm',
     isGenerating: false,

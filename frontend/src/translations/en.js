@@ -567,12 +567,12 @@ export default {
       subtitle: 'Build STL files in your browser — QR codes, license plates, Braille, coasters, 3D lettering and freeform assemblies.',
     },
     example: {
-      openQR: 'Create a QR code',
+      openQR: 'Open QR code',
       title: 'STL model examples — QR codes, keychains and printable cards | vsqr',
       description: 'Gallery of ready-made 3D models: QR code STL files, text keychains, tags and printable QR cards. Each example includes presets — open it in the generator with one click.',
       keywords: 'stl examples, 3d models, qr code 3d, keychain stl, ready-made 3d printing models, make qr stl, 3d printable qr code, printable qr business card',
       h1: 'STL model examples for 3D printing',
-      subtitle: 'Watch the models come together and choose a generator to make your own.',
+      subtitle: 'Select a model to open it in the generator with the same dimensions, colors and text.',
       qrHint: 'To make a business card, menu or keychain, enter your link in the QR code generator. Choose the size, frame and label, then download the STL file for printing.',
       constructorBlock: {
         title: '3D Constructor — assemble your own model from primitives',

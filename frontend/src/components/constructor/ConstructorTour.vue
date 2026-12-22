@@ -41,7 +41,7 @@ el-tour(
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref, watch } from 'vue';
+import { ref, watch } from 'vue';
 import { useTourStore } from '@/store/tour';
 import { useTourPlacement } from '@/service/useTourPlacement';
 
@@ -88,10 +88,4 @@ function finish(): void {
   tourStore.markAllSeen(STEPS);
   close();
 }
-
-onMounted(async () => {
-  if (!tourStore.hasUnseen(STEPS)) return;
-  await new Promise((resolve) => setTimeout(resolve, 100));
-  tourStore.openFor('Constructor');
-});
 </script>

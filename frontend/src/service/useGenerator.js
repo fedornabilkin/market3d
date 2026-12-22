@@ -1,4 +1,4 @@
-import { ref, reactive, markRaw, onBeforeUnmount } from 'vue';
+import { ref, reactive, markRaw, onBeforeUnmount, inject, watch } from 'vue';
 import { ElMessage } from 'element-plus';
 import { V3DFacade } from '@/v3d/V3DFacade';
 import { useExportList } from '@/store/exportList';
@@ -43,9 +43,17 @@ export function useGenerator({ containerId = 'container3d', fileName, exportTime
     scene = null;
   });
 
+  const bedPalette = inject('bedPalette');
+  watch(bedPalette, (palette) => {
+    if (!sceneReady.value) return;
+    v3dFacade.getBox().setBedPalette(palette);
+    v3dFacade.render();
+  });
+
   function initScene() {
     const container = document.getElementById(containerId);
     v3dFacade.initialize(container);
+    v3dFacade.getBox().setBedPalette(bedPalette.value);
     camera = markRaw(v3dFacade.getCamera());
     renderer = markRaw(v3dFacade.getRenderer());
     scene = markRaw(v3dFacade.getScene());

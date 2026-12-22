@@ -3,11 +3,40 @@ import { Box3, Group, Vector3 } from 'three'
 import { Director } from '@/v3d/director'
 import ModelGenerator from '@/v3d/generator/ModelGenerator'
 import { createCode128Pattern } from '@/service/barcode/code128'
-import { createSteleDemo, barcodeDemoSettings } from './demoModels'
+import { createSteleDemo, demoSettings, settingsForExample } from './demoModels'
 
 const bounds = object => new Box3().setFromObject(object, true)
 
 describe('Animated examples', () => {
+  it.each(['qr', 'stele', 'barcode', 'grz', 'braille', 'coaster', 'nametag'])(
+    'opens an independent editable copy of the %s example',
+    model => {
+      const preview = demoSettings(model)
+      const editor = settingsForExample({ query: { example: model } }, model)
+      expect(editor).toBeDefined()
+      expect(editor).toStrictEqual(preview)
+      for (const [key, value] of Object.entries(preview)) {
+        if (value && typeof value === 'object') expect(editor[key]).not.toBe(value)
+      }
+    },
+  )
+
+  it('keeps form methods and isolates nested edits from the original example', () => {
+    const qr = settingsForExample({ query: { example: 'qr' } }, 'qr')
+    qr.code.block.ratio = 85
+    qr.code.active = false
+    qr.code.eventActive()
+    expect(qr.icon.isNoneName()).toBe(false)
+    expect(demoSettings('qr').code.block.ratio).toBe(100)
+  })
+
+  it('ignores absent, mismatched and ambiguous example links', () => {
+    for (const example of [undefined, 'qr', ['stele', 'stele'], '__proto__']) {
+      expect(settingsForExample({ query: { example } }, 'stele')).toBeUndefined()
+    }
+    expect(demoSettings('constructor')).toBeUndefined()
+  })
+
   it('seats the stele in the stand with the heart and both inscriptions facing forward', () => {
     const parts = createSteleDemo()
     const { frame, stand, heart, left, right } = parts
@@ -28,7 +57,7 @@ describe('Animated examples', () => {
 
   it('leaves room for the matching label below the Code 128 bars', () => {
     const director = new Director()
-    director.buildGroupBuilder(barcodeDemoSettings())
+    director.buildGroupBuilder(demoSettings('barcode'))
     const options = director.getEntities()
     const pattern = createCode128Pattern(options.barcode.content)
     expect(options.text.message).toBe(pattern.content)

@@ -28,6 +28,7 @@ ReaderModal(v-if="readModalVisible" :isActive="readModalVisible" @decode="onDeco
 </template>
 
 <script>
+import { settingsForExample } from '@/components/example/demoModels'
 import qrcode from 'qrcode';
 import vcardjs from 'vcards-js';
 import { diff } from 'deep-object-diff';
@@ -125,9 +126,8 @@ export default {
     Base,
     ScannerModal,
   },
-  data: () => ({
-    // options: JSON.parse(JSON.stringify(defaultOptions)),
-    options: defaultOptions,
+  data: vm => ({
+    options: settingsForExample(vm.$route, 'qr') ?? defaultOptions,
     diffOptions: {},
     qrCodeBitMask: null,
     unit: 'mm',

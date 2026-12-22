@@ -49,7 +49,7 @@ onBeforeUnmount(() => controls?.removeEventListener('change', renderScene));
 .generator-page
   header.generator-header
     h1.title.is-3 {{ $t('stele.title') }}
-  SteleTour(:ready="expSettings.active")
+  SteleTour
   GeneratorLayout(:settingsReady="sceneReady" :tooltip="$t('stele.printHint')")
     template(#settings)
       SteleMenu(ref="menu" :v3dFacade="v3dFacade" @generating="awaitModel(true)" @invalid="awaitModel(false)" @exportReady="exportReady")

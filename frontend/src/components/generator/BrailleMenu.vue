@@ -32,6 +32,7 @@ Teleport(to="#gen-progress-target" v-if="teleportReady")
 </template>
 
 <script>
+import { settingsForExample } from '@/components/example/demoModels'
 import {markRaw} from 'vue';
 import BrailleForm from '@/components/forms/BrailleForm.vue';
 import BrailleGenerator from '@/v3d/generator/BrailleGenerator';
@@ -67,8 +68,8 @@ export default {
   components: {
     BrailleForm,
   },
-  data: () => ({
-    options: {...defaultOptions},
+  data: vm => ({
+    options: settingsForExample(vm.$route, 'braille') ?? {...defaultOptions},
     unit: 'mm',
     isGenerating: false,
     progressGenerating: 0,

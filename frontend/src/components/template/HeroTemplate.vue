@@ -1,12 +1,17 @@
 <script setup>
 import Header from "@/components/template/Header.vue";
 import Footer from "@/components/template/Footer.vue";
-import { ref } from 'vue';
-import { loadDesign, saveDesign } from './design';
+import { computed, provide, ref } from 'vue';
+import { useThemeStore } from '@/store/theme';
+import { bedPalettes, loadDesign, saveDesign } from './design';
 import { useRoute } from 'vue-router';
 
 const route = useRoute();
 const design = ref(loadDesign());
+// Reset the form when switching between an example and the same generator in the menu.
+const exampleKey = computed(() => route.path === `/generator/${route.query.example}` ? route.path : undefined);
+const theme = useThemeStore();
+provide('bedPalette', computed(() => bedPalettes[design.value][theme.effectiveTheme]));
 
 function selectDesign(value) {
   design.value = value;
@@ -21,7 +26,7 @@ const isConstructor = () => route.name === 'Constructor';
     .app-header
       Header
     .app-body
-      router-view
+      router-view(:key="exampleKey")
     .app-footer(v-if="!isConstructor()")
       Footer(:design="design" @select-design="selectDesign")
 </template>
