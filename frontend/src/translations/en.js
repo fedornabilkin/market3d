@@ -1,4 +1,19 @@
 export default {
+  demo: {
+    title: 'How it works',
+    description: 'Choose the settings in the form. The generator previews the 3D model and prepares an STL file for printing.',
+    intro: 'Watch the “Я VSQR” stele slide into its stand and the raised letters land on a name tag.',
+    gallery: 'Generator demos',
+    qr: 'QR code keychain',
+    stele: '“Я VSQR” stele',
+    barcode: 'Barcode',
+    key: 'Heart keychain',
+    grz: 'License plate',
+    braille: 'Braille sign',
+    coaster: 'Coaster',
+    nametag: 'Name tag',
+    error: 'Unable to display the 3D model.',
+  },
   design: {
     title: 'Design',
     cloud: 'Cloud',

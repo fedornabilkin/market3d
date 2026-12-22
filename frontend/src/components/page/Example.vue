@@ -7,6 +7,8 @@ import { useSeoHeadI18n } from '@/composables/useSeoHead';
 useSeoHeadI18n('seo.example');
 
 const demos = [
+  { model: 'stele', route: 'GeneratorStele' },
+  { model: 'barcode', route: 'GeneratorBarcode' },
   { model: 'grz', route: 'GeneratorGRZ' },
   { model: 'braille', route: 'GeneratorBraille' },
   { model: 'coaster', route: 'GeneratorCoaster' },
@@ -93,11 +95,11 @@ const items = {
         .column.is-half
           AnimationScene(model="qr")
 
-    .demo-grid
+    .demo-grid(:aria-label="$t('demo.gallery')" role="group")
       router-link.demo-card.box(v-for="demo in demos" :key="demo.model" :to="{ name: demo.route }")
         AnimationScene(:model="demo.model")
         .demo-caption
-          span {{ $t('g.goTo' + demo.route) }}
+          span {{ $t('demo.' + demo.model) }}
           i.fas.fa-arrow-right(aria-hidden="true")
 
     .columns
@@ -183,30 +185,37 @@ const items = {
 }
 .demo-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space);
   margin-bottom: 24px;
 }
 .demo-card.box {
+  display: flex;
+  flex-direction: column;
   padding: 12px;
   margin: 0;
   border: 1px solid var(--line);
 }
 .demo-caption {
+  flex: 1;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 6px;
   padding: 12px 4px 2px;
   font-weight: 750;
 }
 .demo-caption i { color: var(--accent); }
 .demo-card.box:hover { border-color: var(--accent); }
-@media (max-width: 1023px) {
+@media (max-width: 850px) {
   .demo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 560px) {
   .examples-page .message-body { padding: 12px; }
   .demo-card.box { padding: 6px; }
   .demo-caption { font-size: 13px; padding: 8px 4px 2px; }
+}
+@media (max-width: 359px) {
+  .demo-caption { font-size: 12px; padding-inline: 0; gap: 4px; }
 }
 </style>

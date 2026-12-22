@@ -7,6 +7,8 @@ import BrailleGenerator from '@/v3d/generator/BrailleGenerator'
 import CoasterGenerator from '@/v3d/generator/CoasterGenerator'
 import NameTagGenerator from '@/v3d/generator/NameTagGenerator'
 import qrcode from 'qrcode'
+import { createCode128Pattern } from '@/service/barcode/code128'
+import { barcodeDemoSettings, createSteleDemo } from './demoModels'
 
 const QR_CONFIG = {
   base: {
@@ -140,6 +142,12 @@ const PHASES = [
     flair: {},
   },
   {
+    kind: 'stele', create: createSteleDemo,
+    dropAxis: 'y',
+    dropKeys: ['frame', 'heart', 'left', 'right'],
+    cam: { pitch: -11, yaw: -16, radius: 52 },
+  },
+  {
     kind: 'key', config: KEY_CONFIG, qrText: null,
     dropAxis: 'z',
     dropKeys: ['icon', 'text', 'border', 'keychain'],
@@ -147,28 +155,34 @@ const PHASES = [
     flair: { meshSpin: { keys: ['icon'], axis: 'z', turns: 1 } },
   },
   {
-    kind: 'grz', config: GRZ_CONFIG,
+    kind: 'grz', config: GRZ_CONFIG, create: cfg => new GRZGenerator(cfg).generate(),
     dropAxis: 'y',
     dropKeys: ['separator', 'regNumber', 'regionCode', 'rusLabel', 'flag', 'border', 'keychain'],
     cam: { pitch: 18, yaw: 22, radius: 100 },
     flair: { meshSpin: { keys: ['flag'], axis: 'y', turns: 0.5 } },
   },
   {
-    kind: 'braille', config: BRAILLE_CONFIG,
+    kind: 'barcode', config: barcodeDemoSettings(),
+    dropAxis: 'z',
+    dropKeys: ['border', 'barcode', 'text'],
+    cam: { pitch: 22, yaw: 16, radius: 104 },
+  },
+  {
+    kind: 'braille', config: BRAILLE_CONFIG, create: cfg => new BrailleGenerator(cfg).generate(),
     dropAxis: 'z',
     dropKeys: ['braille', 'plainText', 'keychain'],
     cam: { pitch: 50, yaw: 0, radius: 60 },
     flair: { rootSpin: { axis: 'z', turns: 0.25 } },
   },
   {
-    kind: 'coaster', config: COASTER_CONFIG,
+    kind: 'coaster', config: COASTER_CONFIG, create: cfg => new CoasterGenerator(cfg).generate(),
     dropAxis: 'z',
     dropKeys: ['rings', 'text', 'icon'],
     cam: { pitch: 28, yaw: -28, radius: 180 },
     flair: { rootSpin: { axis: 'z', turns: 0.5 } },
   },
   {
-    kind: 'nametag', config: NAMETAG_CONFIG,
+    kind: 'nametag', config: NAMETAG_CONFIG, create: cfg => new NameTagGenerator(cfg).generate(),
     dropAxis: 'z',
     dropKeys: ['letters', 'keychain'],
     cam: { pitch: 42, yaw: 28, radius: 140 },
@@ -207,6 +221,7 @@ export default {
     return {
       v3dFacade: markRaw(new V3DFacade({ debug: false })),
       failed: false,
+      currentModel: PHASES[0].kind,
     }
   },
   mounted() {
@@ -402,30 +417,18 @@ export default {
       }
     },
     async buildPhase(phase) {
-      const cfg = JSON.parse(JSON.stringify(phase.config))
-      if (phase.kind === 'qr' || phase.kind === 'key') {
-        if (phase.qrText) {
-          const q = qrcode.create(phase.qrText, { errorCorrectionLevel: phase.config.code.errorCorrectionLevel })
-          this.v3dFacade.setQRCodeBitMask(q.modules.data)
-        } else {
-          this.v3dFacade.qrCodeBitMask = null
-        }
-        await this.v3dFacade.generateModel(cfg)
+      const cfg = phase.config && JSON.parse(JSON.stringify(phase.config))
+      if (phase.create) {
+        this.v3dFacade.getBox().replaceModelNodes(phase.create(cfg))
       } else {
-        const box = this.v3dFacade.getBox()
-        box.clear()
-        let gen
-        if (phase.kind === 'grz') gen = new GRZGenerator(cfg)
-        else if (phase.kind === 'braille') gen = new BrailleGenerator(cfg)
-        else if (phase.kind === 'coaster') gen = new CoasterGenerator(cfg)
-        else if (phase.kind === 'nametag') gen = new NameTagGenerator(cfg)
-        else return
-        const meshes = gen.generate()
-        for (const [name, m] of Object.entries(meshes)) {
-          if (m) box.addNode(name, markRaw(m))
-        }
+        const qr = phase.qrText && qrcode.create(phase.qrText, { errorCorrectionLevel: cfg.code.errorCorrectionLevel })
+        this.v3dFacade.setQRCodeBitMask(qr?.modules.data ?? null)
+        this.v3dFacade.setBarcodePattern(cfg.barcode?.active ? createCode128Pattern(cfg.barcode.content) : null)
+        await this.v3dFacade.generateModel(cfg)
       }
-      if (this._running) this.finalizePlacement()
+      if (!this._running) return
+      this.currentModel = phase.kind
+      this.finalizePlacement()
     },
     dropPhase(phase) {
       return new Promise((resolve) => {
@@ -536,9 +539,9 @@ export default {
   .animation-scene-wrap(:data-model="model")
     .animation-scene-container(ref="container")
     .animation-scene-caption(v-if="!failed && !model")
-      p.is-size-6 Сборка и разборка моделей: QR, брелок, номерной знак, шрифт Брайля, подставка, бейдж.
+      p.is-size-6 {{ $t('demo.' + currentModel) }}
     .animation-scene-error(v-if="failed")
-      p Не удалось инициализировать 3D-сцену.
+      p {{ $t('demo.error') }}
 </template>
 
 <style scoped>

@@ -80,9 +80,12 @@
   .animation-section.box(ref="examplesRef")
     .columns.is-vcentered
       .column.is-half
-        h2.title.is-3 Как это работает
-        p.subtitle.is-5 Настраиваете параметры в форме — конструктор собирает 3D-модель на ваших глазах и готовит STL-файл для 3D-печати.
-        p Сцена справа последовательно собирает QR-код STL, брелок с текстом, подставку, табличку Брайля и финальный бейдж из конструктора — так проще понять, какой генератор подходит под вашу задачу.
+        h2.title.is-3 {{ $t('demo.title') }}
+        p.subtitle.is-5 {{ $t('demo.description') }}
+        p {{ $t('demo.intro') }}
+        router-link.demo-link(:to="{ name: 'Example' }")
+          span {{ $t('t.exampleButton') }}
+          i.fas.fa-arrow-right(aria-hidden="true")
       .column.is-half
         AnimationScene
 
@@ -266,3 +269,20 @@ export default {
   },
 }
 </script>
+
+<style scoped>
+.demo-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-top: 6px;
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 750;
+}
+.demo-link:hover span {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+</style>
