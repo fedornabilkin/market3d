@@ -8,28 +8,7 @@ import CoasterGenerator from '@/v3d/generator/CoasterGenerator'
 import NameTagGenerator from '@/v3d/generator/NameTagGenerator'
 import qrcode from 'qrcode'
 import { createCode128Pattern } from '@/service/barcode/code128'
-import { demoSettings, createSteleDemo } from './demoModels'
-
-const keyDemoSettings = () => ({
-  base: { active: true, offsetX: 0, offsetY: 0, offsetZ: 0, color: '#ffe19f', depth: 3, width: 70, height: 18, shape: 'roundedRectangle', cornerRadius: 5 },
-  border: { active: true, offsetX: 0, offsetY: 0, offsetZ: 0, color: '#b13d70', depth: 1, width: 1 },
-  code: { active: false, offsetX: 0, offsetY: 0, offsetZ: 0, color: null, depth: 1, margin: 2, cityMode: false, depthMax: 2, errorCorrectionLevel: 'H', emptyCenter: true, invert: false, block: { ratio: 100, cityMode: false, depth: 2, shape: 'classic' }, preview: { htmlId: 'qr-image-preview-example', src: '' } },
-  text: { active: true, offsetX: 6, offsetY: 0, offsetZ: 0, color: '#653370', depth: 1, height: 10, message: 'VSQR.RU', placement: 'center', align: 'center', margin: 1, size: 8 },
-  icon: {
-    name: 'heart', active: true, offsetX: -26, offsetY: 0.5, offsetZ: 0,
-    color: '#f0446a', ratio: 16, inverted: false,
-    src: '<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" data-prefix="fas" data-icon="heart" class="svg-inline--fa fa-heart fa-w-16" role="img" viewBox="0 0 512 512"><path fill="currentColor" d="M462.3 62.6C407.5 15.9 326 24.3 275.7 76.2L256 96.5l-19.7-20.3C186.1 24.3 104.5 15.9 49.7 62.6c-62.8 53.6-66.1 149.8-9.9 207.9l193.5 199.8c12.5 12.9 32.8 12.9 45.3 0l193.5-199.8c56.3-58.1 53-154.3-9.8-207.9z"/></svg>',
-    srcCustom: '', htmlId: 'icon-preview-example', temp: {},
-  },
-  keychain: { active: true, offsetX: 0, offsetY: 0, offsetZ: 0, color: '#eb6684', height: 3, placement: 'left', holeDiameter: 8, borderWidth: 5, mirror: false },
-  magnet: { active: false, offsetX: 0, offsetY: 0, offsetZ: 0.6, color: null, depth: 1, shape: 'round', size: 10, count: 1, gap: 1, hidden: false },
-  content: 'vsqr.ru',
-  wifi: { ssid: '', password: '', security: 'WPA', hidden: false },
-  email: { recipient: '', subject: '', body: '' },
-  contact: { firstName: '', lastName: '', organization: '', role: '', cell: '', phone: '', fax: '', email: '', street: '', postcode: '', city: '', state: '', country: '', website: '' },
-  sms: { recipient: '', message: '' },
-  activeTabIndex: 0,
-})
+import { demoSettings, createSteleDemo, exampleRoute } from './demoModels'
 
 const PHASES = [
   {
@@ -120,7 +99,15 @@ export default {
       v3dFacade: markRaw(new V3DFacade({ debug: false })),
       failed: false,
       currentModel: PHASES[0].kind,
+      pressedModel: null,
     }
+  },
+  computed: {
+    // Gallery cards already have their own links. Only the rotating scene needs one.
+    sceneLink() {
+      if (this.model || this.failed) return null
+      return exampleRoute(this.pressedModel ?? this.currentModel)
+    },
   },
   mounted() {
     this._observer = new IntersectionObserver(([entry]) => {
@@ -141,6 +128,11 @@ export default {
     this.v3dFacade.dispose()
   },
   methods: {
+    onPointerLeave(event) {
+      // A touch emits pointerleave after lifting the finger, before the click.
+      // Only cancel a press that is still being dragged off the scene.
+      if (event.buttons) this.pressedModel = null
+    },
     async startScene() {
       this._running = true
       this._tasks = []
@@ -189,7 +181,7 @@ export default {
         const distance = span * 0.61 / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))
         this.setCameraOrbit(pitch, yaw, distance + z)
       }
-      this.v3dFacade.render()
+      this.renderFrame()
     },
     async repeatExample(phase) {
       // Stagger the cards and reuse their geometry for each assembly.
@@ -202,6 +194,11 @@ export default {
         await this.dropPhase(phase)
       }
     },
+    renderFrame() {
+      this.v3dFacade.render()
+      // Keep the link on the outgoing model until the new frame is drawn.
+      if (this._builtModel) this.currentModel = this._builtModel
+    },
     startRenderLoop() {
       if (!this._running || !this._visible || this._rafId || !this._tasks.length) return
       this._rafId = requestAnimationFrame(t => {
@@ -209,7 +206,7 @@ export default {
         if (!this._running || !this._visible) return
         this.updateTasks(t)
         this.updateCamera(t)
-        this.v3dFacade.render()
+        this.renderFrame()
         this.startRenderLoop()
       })
     },
@@ -315,7 +312,7 @@ export default {
       }
     },
     async buildPhase(phase) {
-      const cfg = phase.kind === 'key' ? keyDemoSettings() : demoSettings(phase.kind)
+      const cfg = demoSettings(phase.kind)
       if (phase.create) {
         this.v3dFacade.getBox().replaceModelNodes(phase.create(cfg))
       } else {
@@ -325,8 +322,8 @@ export default {
         await this.v3dFacade.generateModel(cfg)
       }
       if (!this._running) return
-      this.currentModel = phase.kind
       this.finalizePlacement()
+      this._builtModel = phase.kind
     },
     dropPhase(phase) {
       return new Promise((resolve) => {
@@ -434,16 +431,27 @@ export default {
 </script>
 
 <template lang="pug">
-  .animation-scene-wrap(:data-model="model")
+  component.animation-scene-wrap(
+    :is="sceneLink ? 'router-link' : 'div'"
+    :to="sceneLink || undefined"
+    :data-model="model"
+    @pointerdown.left="pressedModel = currentModel"
+    @pointercancel="pressedModel = null"
+    @pointerleave="onPointerLeave"
+    @contextmenu="pressedModel = null"
+    @click="pressedModel = null"
+  )
     .animation-scene-container(ref="container")
     .animation-scene-caption(v-if="!failed && !model")
-      p.is-size-6 {{ $t('demo.' + currentModel) }}
+      span.is-size-6 {{ $t('demo.' + currentModel) }}
+      i.fas.fa-arrow-right(aria-hidden="true")
     .animation-scene-error(v-if="failed")
       p {{ $t('demo.error') }}
 </template>
 
 <style scoped>
 .animation-scene-wrap {
+  display: block;
   position: relative;
   width: 100%;
 }
@@ -469,9 +477,16 @@ export default {
   width: 100% !important;
   height: 100% !important;
 }
+a.animation-scene-wrap:is(:hover, :focus-visible) .animation-scene-container {
+  box-shadow: 0 0 0 2px var(--accent);
+}
 .animation-scene-caption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   margin-top: 0.75rem;
-  color: #555;
+  color: var(--accent);
 }
 .animation-scene-error {
   margin-top: 0.75rem;

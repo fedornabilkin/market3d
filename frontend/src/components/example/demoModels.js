@@ -75,6 +75,22 @@ function qrDemoSettings() {
   }
 }
 
+// The heart keychain uses the QR editor with its code layer switched off.
+function keyDemoSettings() {
+  const options = qrDemoSettings()
+  Object.assign(options.base, { width: 70, height: 18, color: '#ffe19f' })
+  options.border.color = '#b13d70'
+  options.code = new Code({ active: false, errorCorrectionLevel: 'H', emptyCenter: true })
+  Object.assign(options.text, { color: '#653370', offsetX: 6 })
+  options.icon = new Icon({
+    name: 'heart', active: true, offsetX: -26, offsetY: 0.5,
+    color: '#f0446a', ratio: 16,
+    src: '<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" data-prefix="fas" data-icon="heart" class="svg-inline--fa fa-heart fa-w-16" role="img" viewBox="0 0 512 512"><path fill="currentColor" d="M462.3 62.6C407.5 15.9 326 24.3 275.7 76.2L256 96.5l-19.7-20.3C186.1 24.3 104.5 15.9 49.7 62.6c-62.8 53.6-66.1 149.8-9.9 207.9l193.5 199.8c12.5 12.9 32.8 12.9 45.3 0l193.5-199.8c56.3-58.1 53-154.3-9.8-207.9z"/></svg>',
+  })
+  Object.assign(options.keychain, { color: '#eb6684', placement: 'left', holeDiameter: 8, borderWidth: 5 })
+  return options
+}
+
 function grzDemoSettings() {
   return {
     base: new Base({ active: true, width: 60, height: 14, depth: 2, cornerRadius: 3, offsetX: 0, offsetY: 0, offsetZ: 0, color: '#ace9ff', shape: 'roundedRectangle' }),
@@ -149,19 +165,26 @@ function nametagDemoSettings() {
 
 // A URL selects only a built-in model. The gallery and editor each get a fresh copy.
 const examples = {
-  qr: qrDemoSettings,
-  stele: steleDemoSettings,
-  barcode: barcodeDemoSettings,
-  grz: grzDemoSettings,
-  braille: brailleDemoSettings,
-  coaster: coasterDemoSettings,
-  nametag: nametagDemoSettings,
+  qr: { route: 'GeneratorQR', settings: qrDemoSettings },
+  key: { route: 'GeneratorQR', settings: keyDemoSettings },
+  stele: { route: 'GeneratorStele', settings: steleDemoSettings },
+  barcode: { route: 'GeneratorBarcode', settings: barcodeDemoSettings },
+  grz: { route: 'GeneratorGRZ', settings: grzDemoSettings },
+  braille: { route: 'GeneratorBraille', settings: brailleDemoSettings },
+  coaster: { route: 'GeneratorCoaster', settings: coasterDemoSettings },
+  nametag: { route: 'GeneratorNameTag', settings: nametagDemoSettings },
 }
 
 export function demoSettings(model) {
-  if (Object.hasOwn(examples, model)) return examples[model]()
+  if (Object.hasOwn(examples, model)) return examples[model].settings()
+}
+
+export function exampleRoute(model) {
+  return { name: examples[model].route, query: { example: model } }
 }
 
 export function settingsForExample(route, model) {
-  if (route.query.example === model) return demoSettings(model)
+  const example = route.query.example
+  if (typeof example !== 'string' || !Object.hasOwn(examples, example)) return
+  if (examples[example].route === examples[model].route) return demoSettings(example)
 }

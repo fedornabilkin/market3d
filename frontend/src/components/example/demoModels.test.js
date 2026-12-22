@@ -3,16 +3,27 @@ import { Box3, Group, Vector3 } from 'three'
 import { Director } from '@/v3d/director'
 import ModelGenerator from '@/v3d/generator/ModelGenerator'
 import { createCode128Pattern } from '@/service/barcode/code128'
-import { createSteleDemo, demoSettings, settingsForExample } from './demoModels'
+import { createSteleDemo, demoSettings, exampleRoute, settingsForExample } from './demoModels'
 
 const bounds = object => new Box3().setFromObject(object, true)
 
 describe('Animated examples', () => {
-  it.each(['qr', 'stele', 'barcode', 'grz', 'braille', 'coaster', 'nametag'])(
+  it.each([
+    ['qr', 'qr', 'GeneratorQR'],
+    ['key', 'qr', 'GeneratorQR'],
+    ['stele', 'stele', 'GeneratorStele'],
+    ['barcode', 'barcode', 'GeneratorBarcode'],
+    ['grz', 'grz', 'GeneratorGRZ'],
+    ['braille', 'braille', 'GeneratorBraille'],
+    ['coaster', 'coaster', 'GeneratorCoaster'],
+    ['nametag', 'nametag', 'GeneratorNameTag'],
+  ])(
     'opens an independent editable copy of the %s example',
-    model => {
+    (model, generator, name) => {
+      const route = exampleRoute(model)
+      expect(route).toEqual({ name, query: { example: model } })
       const preview = demoSettings(model)
-      const editor = settingsForExample({ query: { example: model } }, model)
+      const editor = settingsForExample(route, generator)
       expect(editor).toBeDefined()
       expect(editor).toStrictEqual(preview)
       for (const [key, value] of Object.entries(preview)) {
@@ -20,6 +31,18 @@ describe('Animated examples', () => {
       }
     },
   )
+
+  it('loads the heart without QR blocks and keeps the original QR example intact', () => {
+    const key = settingsForExample(exampleRoute('key'), 'qr')
+    expect(key.code.active).toBe(false)
+    expect(key.icon).toMatchObject({ active: true, name: 'heart', color: '#f0446a', offsetX: -26 })
+    expect(key.text).toMatchObject({ message: 'VSQR.RU', offsetX: 6 })
+    expect(key.keychain).toMatchObject({ active: true, placement: 'left' })
+    expect(settingsForExample(exampleRoute('key'), 'nametag')).toBeUndefined()
+    const qr = settingsForExample(exampleRoute('qr'), 'qr')
+    expect(qr.code.active).toBe(true)
+    expect(qr.icon.name).toBe('check')
+  })
 
   it('keeps form methods and isolates nested edits from the original example', () => {
     const qr = settingsForExample({ query: { example: 'qr' } }, 'qr')

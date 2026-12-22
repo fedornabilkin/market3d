@@ -2,7 +2,7 @@ export default {
   demo: {
     title: 'How it works',
     description: 'Choose the settings in the form. The generator previews the 3D model and prepares an STL file for printing.',
-    intro: 'Watch the “Я VSQR” stele slide into its stand and the raised letters land on a name tag.',
+    intro: 'Select the model to open it in the generator with the same colors, dimensions and text.',
     gallery: 'Generator demos',
     qr: 'QR code keychain',
     stele: '“Я VSQR” stele',

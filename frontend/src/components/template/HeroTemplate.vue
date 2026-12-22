@@ -9,7 +9,7 @@ import { useRoute } from 'vue-router';
 const route = useRoute();
 const design = ref(loadDesign());
 // Reset the form when switching between an example and the same generator in the menu.
-const exampleKey = computed(() => route.path === `/generator/${route.query.example}` ? route.path : undefined);
+const exampleKey = computed(() => route.path.startsWith('/generator/') && typeof route.query.example === 'string' ? route.query.example : undefined);
 const theme = useThemeStore();
 provide('bedPalette', computed(() => bedPalettes[design.value][theme.effectiveTheme]));
 

@@ -1,20 +1,13 @@
 <script setup>
 import AnimationScene from "@/components/example/AnimationScene.vue";
+import { exampleRoute } from '@/components/example/demoModels';
 import Breadcrumbs from "@/components/registry/Breadcrumbs.vue";
 import { useSeoHeadI18n } from '@/composables/useSeoHead';
 
 useSeoHeadI18n('seo.example');
 
-const demos = [
-  { model: 'stele', route: 'GeneratorStele' },
-  { model: 'barcode', route: 'GeneratorBarcode' },
-  { model: 'grz', route: 'GeneratorGRZ' },
-  { model: 'braille', route: 'GeneratorBraille' },
-  { model: 'coaster', route: 'GeneratorCoaster' },
-  { model: 'nametag', route: 'GeneratorNameTag' },
-];
-
-const qrExample = { name: 'GeneratorQR', query: { example: 'qr' } };
+const demos = ['stele', 'barcode', 'grz', 'braille', 'coaster', 'nametag'];
+const qrExample = exampleRoute('qr');
 </script>
 
 <template lang="pug">
@@ -38,10 +31,10 @@ const qrExample = { name: 'GeneratorQR', query: { example: 'qr' } };
             AnimationScene(model="qr")
 
     .demo-grid(:aria-label="$t('demo.gallery')" role="group")
-      router-link.demo-card.box(v-for="demo in demos" :key="demo.model" :to="{ name: demo.route, query: { example: demo.model } }")
-        AnimationScene(:model="demo.model")
+      router-link.demo-card.box(v-for="demo in demos" :key="demo" :to="exampleRoute(demo)")
+        AnimationScene(:model="demo")
         .demo-caption
-          span {{ $t('demo.' + demo.model) }}
+          span {{ $t('demo.' + demo) }}
           i.fas.fa-arrow-right(aria-hidden="true")
 
     .columns
