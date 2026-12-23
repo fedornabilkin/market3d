@@ -280,6 +280,7 @@ export class V3DFacade {
       // Экспорт отдельных частей в ZIP
       const parts = this.box.getNodes();
       const zip = new JSZip();
+      const stem = filename ? filename.replace(/\.stl$/i, '') : this.generateFilename();
 
       for (const key in parts) {
         if (parts[key]) {
@@ -291,9 +292,8 @@ export class V3DFacade {
           );
           try {
             const data = exporter.parse(prepared.object, expConfig);
-            const partFilename = filename 
-              ? `${key}-${filename}.stl` 
-              : `${key}-${this.generateFilename()}.stl`;
+            const part = parts[key].userData.printObjectName || key;
+            const partFilename = `${part}-${stem}.stl`;
             zip.file(partFilename, typeof data === 'string' ? data : data.buffer);
           } finally {
             this._disposePreparedExport(prepared);
@@ -302,11 +302,7 @@ export class V3DFacade {
       }
 
       const zipBlob = await zip.generateAsync({ type: 'blob' });
-      const zipFilename = filename 
-        ? `${filename}.zip` 
-        : `${this.generateFilename()}.zip`;
-      save(zipBlob, zipFilename);
-      
+      save(zipBlob, `${stem}.zip`);
       return zipBlob;
     }
 

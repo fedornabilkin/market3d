@@ -19,6 +19,38 @@ describe('SteleGenerator', () => {
     }
   });
 
+  it.each([0.4, 1.5, 6.25, 12])('extrudes the stand to %s mm in Z without resizing its footprint or slot', async standDepth => {
+    const settings = { ...defaultSteleSettings(), standDepth };
+    const { body, stand } = createStele(settings);
+    const { geometry, validation } = await buildPrintableModel([{ id: 'base', object: stand, isBase: true }]);
+    geometry.computeBoundingBox();
+    const size = geometry.boundingBox.getSize(new Vector3());
+    expect(size.x).toBeCloseTo(28);
+    expect(size.y).toBeCloseTo(9);
+    expect(size.z).toBeCloseTo(standDepth);
+    expect(geometry.boundingBox.min.z).toBeCloseTo(0);
+    expect(validation.componentCount).toBe(1);
+    geometry.dispose();
+    const { clearance } = standDimensions(settings);
+    const slot = stand.geometry.parameters.shapes.holes[0].getPoints();
+    expect(Math.max(...slot.map(p => p.y)) * 2).toBeCloseTo(settings.depth + 2 * clearance);
+    const [frame, heart] = body.children[0].children;
+    const tab = -Math.min(...frame.geometry.parameters.shapes.getPoints().map(p => p.y));
+    expect(tab).toBeGreaterThan(0);
+    expect(tab).toBeLessThanOrEqual(standDepth);
+    expect(frame.geometry.parameters.options.depth).toBe(3);
+    expect(heart.geometry.parameters.options.depth).toBe(4);
+    expect(restoreSteleSettings(settings).standDepth).toBe(standDepth);
+  });
+
+  it('keeps the original print dimensions of older stands with a custom footprint', () => {
+    const saved = { ...defaultSteleSettings(), height: 60, standDepthRatio: 12.75 / 40 };
+    delete saved.standDepth;
+    const restored = restoreSteleSettings(saved);
+    expect(standDimensions(restored)).toMatchObject({ width: 28, height: 12.75, depth: 6 });
+    expect(saved).not.toHaveProperty('standDepth');
+  });
+
   it('fits the slot exactly to the tab when clearance is disabled', () => {
     const settings = { ...defaultSteleSettings(), width: 40.25, height: 20.25, depth: 3.5, clearanceEnabled: false };
     const { body, stand } = createStele(settings);
@@ -31,7 +63,7 @@ describe('SteleGenerator', () => {
     expect(restoreSteleSettings(settings).clearanceEnabled).toBe(false);
   });
 
-  it('scales a custom stand depth with the stele and leaves enough material around the slot', async () => {
+  it('scales a legacy footprint with the stele and leaves enough material around the slot', async () => {
     const settings = { ...defaultSteleSettings(), standDepthRatio: 12.75 / 40 };
     for (const [width, plate, expected] of [[40, 3, 12.75], [80, 3, 25.5], [30, 11, 14]]) {
       Object.assign(settings, { width, depth: plate });
@@ -89,12 +121,13 @@ describe('SteleGenerator', () => {
       if (id === 'stand') {
         const dims = standDimensions(settings);
         expect(max.x - min.x).toBeCloseTo(dims.width);
-        expect(max.z).toBeCloseTo(dims.height);
+        expect(max.y - min.y).toBeCloseTo(dims.height);
+        expect(max.z).toBeCloseTo(dims.depth);
         const hole = stand.geometry.parameters.shapes.holes[0].getPoints();
         const clearance = Math.min(0.15, 0.2 * width / 196.9, 0.2 * height / 141.8);
         expect(Math.max(...hole.map(p => p.x)) * 2 - dims.tenon).toBeCloseTo(2 * clearance, 6);
         expect(Math.max(...hole.map(p => p.y)) * 2 - depth).toBeCloseTo(2 * clearance, 6);
-        expect(dims.depth - depth - 2 * clearance).toBeGreaterThanOrEqual(2);
+        expect(dims.height - depth - 2 * clearance).toBeGreaterThanOrEqual(2);
       }
       geometry.dispose();
     }

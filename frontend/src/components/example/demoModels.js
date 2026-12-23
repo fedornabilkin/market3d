@@ -20,7 +20,7 @@ export function createSteleDemo({ stele: settings } = steleDemoSettings()) {
   const [profile, left, right] = body.children
   const [frame, heart] = profile.children
   stand.rotation.x = -Math.PI / 2
-  stand.position.set(0, -standDimensions(settings).height, settings.depth / 2)
+  stand.position.set(0, -standDimensions(settings).depth, settings.depth / 2)
   return { stand, frame, heart, left, right }
 }
 

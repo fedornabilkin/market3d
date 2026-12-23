@@ -6,27 +6,29 @@ import { RectangleRoundedShape, RectangleShape } from '@/v3d/primitives/shape';
 // Front elevation at 1:10 of the drawing; (0, 0) is the shoulder of the tab.
 export const reference = { width: 196.9, height: 141.8 };
 export const stelePlacements = ['topRight', 'topLeft'];
-export const maxStandDepth = 2000;
+export const maxStandHeight = 2000;
 
 export function defaultSteleSettings() {
   const text = (message) => new Text({ active: true, message, size: 4, depth: 1, color: '#ff0000' });
   return {
     width: 40, height: 30, depth: 3, heartDepth: 4, topRadius: 3, standRadius: 3, standEnabled: true, clearanceEnabled: true,
-    standDepthRatio: null, bodyColor: '#ffffff', standColor: '#ffffff', heartColor: '#ff0000',
+    standDepth: 3, standDepthRatio: null, bodyColor: '#ffffff', standColor: '#ffffff', heartColor: '#ff0000',
     left: text('Я'), right: text('VSQR'), leftRotation: 90,
     keychain: new Keychain({ active: true, placement: 'topRight', holeDiameter: 3, borderWidth: 2, height: 1, color: '#ffffff' }),
   };
 }
 
-export function standDimensions({ width, height, depth: plate, clearanceEnabled = true, standDepthRatio }) {
+export function standDimensions({ width, height, depth: plate, clearanceEnabled = true, standDepthRatio, standDepth }) {
   const x = width / reference.width;
   const y = height / reference.height;
   const clearance = clearanceEnabled ? Math.min(0.15, 0.2 * Math.min(x, y)) : 0;
   // Keep at least 1 mm of material on either side of the slot for a thick stele.
-  const minDepth = Math.ceil(plate + 2 * clearance + 2);
-  const requestedDepth = standDepthRatio == null ? Math.round(44 * x) : Number((width * standDepthRatio).toFixed(6));
-  const depth = Math.min(maxStandDepth, Math.max(minDepth, requestedDepth));
-  return { width: Math.round(140 * x), depth, minDepth, height: Math.round(14 * y), tenon: 12 * x, clearance };
+  // In older files standDepthRatio is the size along Y relative to the plate width.
+  // Keep that field for compatibility. Like the plate and heart, depth is now Z.
+  const minHeight = Math.ceil(plate + 2 * clearance + 2);
+  const requestedHeight = standDepthRatio == null ? Math.round(44 * x) : Number((width * standDepthRatio).toFixed(6));
+  const footprintHeight = Math.min(maxStandHeight, Math.max(minHeight, requestedHeight));
+  return { width: Math.round(140 * x), height: footprintHeight, minHeight, depth: standDepth, tenon: 12 * x, clearance };
 }
 
 export function radiusLimits(settings) {
@@ -37,7 +39,7 @@ export function radiusLimits(settings) {
   const halfEdge = 28.9 * Math.hypot(sx, sy) / 2;
   const top = halfEdge * Math.min(sx / sy, sy / sx);
   const stand = standDimensions(settings);
-  return { topRadius: Math.floor(top * 10) / 10, standRadius: Math.min(stand.width, stand.depth) / 2 };
+  return { topRadius: Math.floor(top * 10) / 10, standRadius: Math.min(stand.width, stand.height) / 2 };
 }
 
 // Saved models predating the depth control used drawing units for font size and plate thickness.
@@ -47,6 +49,7 @@ export function restoreSteleSettings(saved) {
   if (!Object.hasOwn(s, 'standEnabled')) s.standEnabled = true;
   if (!Object.hasOwn(s, 'clearanceEnabled')) s.clearanceEnabled = true;
   if (!Object.hasOwn(s, 'standDepthRatio')) s.standDepthRatio = null;
+  if (!Object.hasOwn(s, 'standDepth')) s.standDepth = Math.round(14 * (s.height / reference.height));
   if (!Object.hasOwn(s, 'depth')) {
     const scale = s.width / reference.width;
     s.depth = 6 * scale;
@@ -151,7 +154,7 @@ export function createStele(settings) {
   const body = new Group();
   body.userData.printObjectName = 'Stele';
   const profile = new Group();
-  const tabLength = settings.standEnabled ? Math.min(13, (dims.height - dims.clearance) / sy) : 0;
+  const tabLength = settings.standEnabled ? Math.min(13, (dims.depth - dims.clearance) / sy) : 0;
   profile.add(extrude(bodyOutline(sx, sy, tabLength, topRadius), depth, bodyColor));
 
   const heart = new Shape();
@@ -183,14 +186,14 @@ export function createStele(settings) {
   if (!settings.standEnabled) return { body, stand: null };
 
   const footprint = standRadius > 0
-    ? new RectangleRoundedShape({ x: -dims.width / 2, y: -dims.depth / 2, w: dims.width, h: dims.depth, r: Math.min(standRadius, dims.width / 2, dims.depth / 2) }).create()
-    : rectangle(dims.width, dims.depth);
+    ? new RectangleRoundedShape({ x: -dims.width / 2, y: -dims.height / 2, w: dims.width, h: dims.height, r: Math.min(standRadius, dims.width / 2, dims.height / 2) }).create()
+    : rectangle(dims.width, dims.height);
   const slot = rectangle(dims.tenon + 2 * dims.clearance, depth + 2 * dims.clearance);
   footprint.holes.push(new Path(slot.getPoints().reverse()));
-  const stand = extrude(footprint, dims.height, standColor);
+  const stand = extrude(footprint, dims.depth, standColor);
   stand.userData.printObjectName = 'Stand';
 
   // The scene and every exporter use these same laid-out parts.
-  stand.position.set((bounds.max.x - bounds.min.x) / 2, bounds.max.y - bounds.min.y + 4 + dims.depth / 2, 0);
+  stand.position.set((bounds.max.x - bounds.min.x) / 2, bounds.max.y - bounds.min.y + 4 + dims.height / 2, 0);
   return { body, stand };
 }

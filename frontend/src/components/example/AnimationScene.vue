@@ -100,6 +100,7 @@ export default {
       failed: false,
       currentModel: PHASES[0].kind,
       pressedModel: null,
+      paused: false,
     }
   },
   computed: {
@@ -122,16 +123,68 @@ export default {
     this._observer.disconnect()
     this._resize?.disconnect()
     this._running = false
-    cancelAnimationFrame(this._rafId)
-    this._tasks?.forEach(t => t.resolve())
-    clearTimeout(this._sleepTimer)
+    this.stopMotion()
     this.v3dFacade.dispose()
   },
   methods: {
+    stopMotion() {
+      this._sequence = null
+      cancelAnimationFrame(this._rafId)
+      this._rafId = null
+      this._tasks?.splice(0).forEach(task => task.resolve())
+      clearTimeout(this._sleepTimer)
+      this._wake?.()
+      this._wake = null
+    },
+    selectModel(offset, paused = true) {
+      if (!this._running || this.model) return
+      const index = PHASES.findIndex(phase => phase.kind === (this.pressedModel ?? this.currentModel))
+      this.pressedModel = null
+      this.stopMotion()
+      this.paused = paused
+      this.runSequence((index + offset + PHASES.length) % PHASES.length).catch(this.sceneError)
+    },
+    onPointerDown(event) {
+      if (this.model) return
+      if (!event.isPrimary) return this.cancelPress()
+      this._handledTouch = false
+      this.pressedModel = this.currentModel
+      this._touch = event.pointerType === 'touch'
+        ? { id: event.pointerId, x: event.clientX, y: event.clientY }
+        : null
+    },
+    onPointerUp(event) {
+      const start = this._touch
+      if (!start || start.id !== event.pointerId) return
+      this._touch = null
+      const dx = event.clientX - start.x
+      const dy = event.clientY - start.y
+      // A quick tap right after a swipe may not generate a native click.
+      // Handle touch here once and leave mouse and keyboard to RouterLink.
+      this._handledTouch = true
+      if (Math.abs(dx) >= 40 && Math.abs(dx) >= 1.4 * Math.abs(dy)) {
+        this.selectModel(dx < 0 ? 1 : -1)
+      } else {
+        if (Math.hypot(dx, dy) < 10) this.$router.push(this.sceneLink)
+        this.cancelPress()
+      }
+    },
+    onSceneClick(event) {
+      // Suppress any synthetic click that follows the handled pointerup.
+      if (this._handledTouch && event.detail) {
+        event.preventDefault()
+        event.stopImmediatePropagation()
+      }
+      this._handledTouch = false
+    },
+    cancelPress() {
+      this._touch = null
+      this.pressedModel = null
+    },
     onPointerLeave(event) {
       // A touch emits pointerleave after lifting the finger, before the click.
       // Only cancel a press that is still being dragged off the scene.
-      if (event.buttons) this.pressedModel = null
+      if (event.buttons && !this._touch) this.cancelPress()
     },
     async startScene() {
       this._running = true
@@ -149,7 +202,9 @@ export default {
         this._resize = new ResizeObserver(this.onResize)
         this._resize.observe(container)
         const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-        if (this.model || still) {
+        this._normalFov = box.camera.fov
+        this.paused = still
+        if (this.model) {
           const phase = PHASES.find(p => p.kind === this.model) || PHASES[0]
           await this.buildPhase(phase)
           if (!this._running) return
@@ -162,12 +217,16 @@ export default {
           await this.runSequence()
         }
       } catch (e) {
-        if (!this._running) return
-        console.error('AnimationScene init failed:', e)
-        this.failed = true
-        this._running = false
-        this._resize?.disconnect()
+        this.sceneError(e)
       }
+    },
+    sceneError(error) {
+      if (!this._running) return
+      console.error('AnimationScene failed:', error)
+      this.failed = true
+      this._running = false
+      this.stopMotion()
+      this._resize?.disconnect()
     },
     onResize() {
       const c = this.$refs.container
@@ -288,25 +347,34 @@ export default {
         this.setCameraOrbit(cs.toPitch, cs.toYaw, cs.toRadius)
       }
     },
-    async runSequence() {
-      this.setCameraImmediate(PHASES[0].cam)
-      let idx = 0
+    async runSequence(idx = 0) {
+      // A manual selection can interrupt an assembly, a camera move or a delay.
+      const sequence = Symbol()
+      this._sequence = sequence
+      const camera = this.v3dFacade.getBox().camera
+      this._example = this.paused ? PHASES[idx] : null
+      camera.fov = this.paused ? 16 : this._normalFov
+      camera.updateProjectionMatrix()
+      this.setCameraImmediate(PHASES[idx].cam)
       let prev = null
-      while (this._running) {
+      while (this._sequence === sequence) {
         const phase = PHASES[idx]
         if (prev) {
           this.startCameraTo(phase.cam, CAM_TRANSITION)
           await this.hideMeshes(prev)
-          if (!this._running) break
+          if (this._sequence !== sequence) return
           await this.sleep(PAUSE_BETWEEN)
-          if (!this._running) break
+          if (this._sequence !== sequence) return
         }
         await this.buildPhase(phase)
-        if (!this._running) break
+        if (this._sequence !== sequence) return
+        if (this.paused) {
+          this.onResize()
+          return
+        }
         await this.dropPhase(phase)
-        if (!this._running) break
+        if (this._sequence !== sequence) return
         await this.holdPhase(phase)
-        if (!this._running) break
         prev = phase
         idx = (idx + 1) % PHASES.length
       }
@@ -423,6 +491,7 @@ export default {
     sleep(ms) {
       return new Promise((resolve) => {
         if (!this._running) return resolve()
+        this._wake = resolve
         this._sleepTimer = setTimeout(resolve, ms)
       })
     },
@@ -431,25 +500,66 @@ export default {
 </script>
 
 <template lang="pug">
-  component.animation-scene-wrap(
-    :is="sceneLink ? 'router-link' : 'div'"
-    :to="sceneLink || undefined"
-    :data-model="model"
-    @pointerdown.left="pressedModel = currentModel"
-    @pointercancel="pressedModel = null"
-    @pointerleave="onPointerLeave"
-    @contextmenu="pressedModel = null"
-    @click="pressedModel = null"
+  .scene-player(
+    @keydown.left.prevent="selectModel(-1)"
+    @keydown.right.prevent="selectModel(1)"
   )
-    .animation-scene-container(ref="container")
-    .animation-scene-caption(v-if="!failed && !model")
-      span.is-size-6 {{ $t('demo.' + currentModel) }}
-      i.fas.fa-arrow-right(aria-hidden="true")
-    .animation-scene-error(v-if="failed")
-      p {{ $t('demo.error') }}
+    component.animation-scene-wrap(
+      :is="sceneLink ? 'router-link' : 'div'"
+      :to="sceneLink || undefined"
+      :data-model="model"
+      @pointerdown.left="onPointerDown"
+      @pointerup="onPointerUp"
+      @pointercancel="cancelPress"
+      @pointerleave="onPointerLeave"
+      @contextmenu="cancelPress"
+      @click.capture="onSceneClick"
+      @click="cancelPress"
+    )
+      .animation-scene-container(ref="container")
+      .animation-scene-caption(v-if="sceneLink")
+        span.is-size-6 {{ $t('demo.' + currentModel) }}
+        i.fas.fa-external-link-alt(aria-hidden="true")
+      .animation-scene-error(v-if="failed")
+        p {{ $t('demo.error') }}
+    .scene-controls(v-if="sceneLink")
+      button(type="button" :aria-label="$t('demo.previous')" :title="$t('demo.previous')" @click="selectModel(-1)")
+        i.fas.fa-chevron-left(aria-hidden="true")
+      button(type="button" :aria-label="$t(paused ? 'demo.play' : 'demo.pause')" :title="$t(paused ? 'demo.play' : 'demo.pause')" @click="selectModel(0, !paused)")
+        i.fas(:class="paused ? 'fa-play' : 'fa-pause'" aria-hidden="true")
+      button(type="button" :aria-label="$t('demo.next')" :title="$t('demo.next')" @click="selectModel(1)")
+        i.fas.fa-chevron-right(aria-hidden="true")
 </template>
 
 <style scoped>
+.scene-player {
+  position: relative;
+  width: 100%;
+  --control-size: 40px;
+}
+a.animation-scene-wrap {
+  touch-action: pan-y pinch-zoom;
+}
+.scene-controls {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  display: flex;
+  gap: 4px;
+}
+.scene-controls button {
+  width: var(--control-size);
+  height: var(--control-size);
+  border: 1px solid var(--line);
+  border-radius: min(14px, var(--radius));
+  background: var(--paper);
+  color: var(--accent);
+  cursor: pointer;
+}
+.scene-controls button:is(:hover, :focus-visible) {
+  background: var(--tint);
+  border-color: var(--accent);
+}
 .animation-scene-wrap {
   display: block;
   position: relative;
@@ -483,9 +593,12 @@ a.animation-scene-wrap:is(:hover, :focus-visible) .animation-scene-container {
 .animation-scene-caption {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-top: 0.75rem;
+  min-height: var(--control-size);
+  padding-right: calc(3 * var(--control-size) + 16px);
+  gap: 6px;
+  margin-top: 10px;
+  line-height: 1.25;
+  font-size: 12px;
   color: var(--accent);
 }
 .animation-scene-error {
@@ -498,8 +611,9 @@ a.animation-scene-wrap:is(:hover, :focus-visible) .animation-scene-container {
     max-height: 360px;
     min-height: 240px;
   }
-  .animation-scene-caption {
-    font-size: 0.9rem;
-  }
+  .scene-player { --control-size: 44px; }
+}
+@media (max-width: 360px) {
+  .animation-scene-caption i { display: none; }
 }
 </style>

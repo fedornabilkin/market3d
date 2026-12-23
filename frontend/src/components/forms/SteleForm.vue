@@ -4,24 +4,24 @@ import DimensionField from './DimensionField.vue';
 import OffsetField from './OffsetField.vue';
 import TextForm from './Text.vue';
 import Keychain from './Keychain.vue';
-import { maxStandDepth, radiusLimits, standDimensions, stelePlacements } from '@/v3d/generator/SteleGenerator';
+import { maxStandHeight, radiusLimits, standDimensions, stelePlacements } from '@/v3d/generator/SteleGenerator';
 
 const props = defineProps(['options', 'unit']);
 const stand = computed(() => standDimensions(props.options));
 const limits = computed(() => radiusLimits(props.options));
-const standDepth = ref();
-watch(() => stand.value.depth, depth => { standDepth.value = depth; }, { immediate: true });
+const standHeight = ref();
+watch(() => stand.value.height, height => { standHeight.value = height; }, { immediate: true });
 
-function updateStandDepth(value) {
-  standDepth.value = value;
-  if (Number.isFinite(value) && value >= stand.value.minDepth && value <= maxStandDepth) {
+function updateStandHeight(value) {
+  standHeight.value = value;
+  if (Number.isFinite(value) && value >= stand.value.minHeight && value <= maxStandHeight) {
     props.options.standDepthRatio = value / props.options.width;
   }
 }
 
-function finishStandDepth() {
-  if (standDepth.value === '') props.options.standDepthRatio = null;
-  standDepth.value = stand.value.depth;
+function finishStandHeight() {
+  if (standHeight.value === '') props.options.standDepthRatio = null;
+  standHeight.value = stand.value.height;
 }
 
 const diagonals = [
@@ -68,16 +68,17 @@ function setDiagonalOffset(text, sign, value) {
         input#stele-stand-enabled(type="checkbox" v-model="options.standEnabled")
         span.is-size-7 {{ $t('stele.includeStand') }}
 .box.stele-stand(v-if="options.standEnabled")
+  p.mb-2 {{ $t('stele.dimensions', stand) }}
   .columns.is-multiline
     .column
-      p {{ $t('stele.dimensions', stand) }}
-      DimensionField(:modelValue="standDepth" :label="$t('stele.standDepth')" :unit="unit" :min="stand.minDepth" :max="maxStandDepth" :step="1" @update:modelValue="updateStandDepth" @change="finishStandDepth")
+      DimensionField(v-model="options.standDepth" :label="$t('stele.standDepth')" :unit="unit" :min="0.4" :max="200" :step="1")
+      DimensionField(:modelValue="standHeight" :label="$t('stele.standHeight')" :unit="unit" :min="stand.minHeight" :max="maxStandHeight" :step="1" @update:modelValue="updateStandHeight" @change="finishStandHeight")
       label.checkbox
         input(type="checkbox" v-model="options.clearanceEnabled")
         span.is-size-7 {{ $t('stele.includeClearance') }}
       p.help {{ $t('stele.joint', { clearance: $n(stand.clearance, { maximumFractionDigits: 3 }) }) }}
-      DimensionField(v-model="options.standRadius" :label="$t('stele.standRadius')" :unit="unit" :min="0" :max="limits.standRadius" :step="1")
     .column
+      DimensionField(v-model="options.standRadius" :label="$t('stele.standRadius')" :unit="unit" :min="0" :max="limits.standRadius" :step="1")
       .field.is-horizontal
         .field-label.is-small
           label.label(for="stele-stand-color") {{ $t('form.color') }}

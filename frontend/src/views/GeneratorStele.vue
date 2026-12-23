@@ -6,6 +6,7 @@ import SteleTour from '@/components/generator/SteleTour.vue';
 import ExportPanel from '@/components/generator/ExportPanel.vue';
 import ExportModal from '@/components/generator/ExportModal.vue';
 import HistoryModal from '@/components/generator/HistoryModal.vue';
+import { buildSteleFileName } from '@/service/steleFileName';
 import { useGenerator } from '@/service/useGenerator';
 import { useSeoHeadI18n } from '@/composables/useSeoHead';
 
@@ -15,7 +16,7 @@ const {
   v3dFacade, initScene, options, expSettings, exportReady, sceneReady, isGenerating,
   exportSTL, exportOBJ, export3MF, exportPNG, exportWarning, exportModalVisible,
   historyDownloadModalVisible, storeExport, fillExportList,
-} = useGenerator({ fileName: ({ stele }) => `stele-${stele.width}x${stele.height}` });
+} = useGenerator({ fileName: buildSteleFileName });
 
 const history = {
   getCollection: () => storeExport.getCollection().filter(item => item.options?.stele),

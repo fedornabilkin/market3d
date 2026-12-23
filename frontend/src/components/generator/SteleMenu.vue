@@ -5,7 +5,8 @@ import { onMounted, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import GeneratorSettingsPanel from './GeneratorSettingsPanel.vue';
 import SteleForm from '@/components/forms/SteleForm.vue';
-import { buildGeneratorSettingsFileName, buildGeneratorSettingsPayload } from '@/service/generatorSettingsFileName';
+import { buildSteleFileName } from '@/service/steleFileName';
+import { buildGeneratorSettingsPayload } from '@/service/generatorSettingsFileName';
 import { save } from '@/utils';
 import { createStele, defaultSteleSettings, radiusLimits, restoreSteleSettings, stelePlacements } from '@/v3d/generator/SteleGenerator';
 
@@ -28,6 +29,7 @@ function valid(s) {
     && within(part.depth, 0.1, 50) && within(part.size, 0.1, 2100);
   const kc = s?.keychain;
   return s && typeof s.standEnabled === 'boolean' && typeof s.clearanceEnabled === 'boolean'
+    && within(s.standDepth, 0.4, 200)
     && (s.standDepthRatio === null || (Number.isFinite(s.standDepthRatio) && s.standDepthRatio > 0))
     && within(s.width, 30, 2000) && within(s.height, 20, 1600) && within(s.depth, 0.4, 100) && within(s.heartDepth, 0.1, 200)
     && [s.topRadius, s.standRadius].every(r => Number.isFinite(r) && r >= 0)
@@ -50,7 +52,7 @@ function restore(payload) {
 
 function saveSettings() {
   const payload = buildGeneratorSettingsPayload({ stele: settings });
-  save(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }), buildGeneratorSettingsFileName('stele'));
+  save(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }), `vsqr-${buildSteleFileName({ stele: settings })}.json`);
 }
 
 async function loadSettings(event) {
