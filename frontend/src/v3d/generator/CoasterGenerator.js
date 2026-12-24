@@ -265,11 +265,14 @@ export default class CoasterGenerator extends BaseGenerator {
 
   _createKeychain() {
     const b = this.options.base;
+    // A diagonal mount meets a circular plate at 45°, inside its bounding box.
+    const diagonal = ['topLeft', 'topRight'].includes(this.options.keychain.placement);
+    const radius = b.width / 2 * (diagonal ? Math.SQRT1_2 : 1);
     return this.buildKeychainTab({
       kc: this.options.keychain,
       depth: b.depth,
-      plateHalfW: b.width / 2,
-      plateHalfH: (b.shape === 'circle' ? b.width : b.height) / 2,
+      plateHalfW: b.shape === 'circle' ? radius : b.width / 2,
+      plateHalfH: b.shape === 'circle' ? radius : b.height / 2,
       tabShape: 'pill',
       plateColor: b.color,
     });

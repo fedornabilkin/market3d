@@ -180,6 +180,9 @@ export default class NameTagGenerator extends BaseGenerator {
       bevelEnabled: false,
       curveSegments,
     });
+    // Adjacent glyph outlines can touch at just one point. Join those seams
+    // with the print kernel's planar tolerance before extruding the backing.
+    geo.userData.joinOutline = true;
     const mesh = new THREE.Mesh(geo, material);
 
     mesh.position.set(-layout.totalWidth / 2, -this.options.size / 2, 0);

@@ -73,12 +73,12 @@
       QRCodeMenu(ref="generatorMenu" :v3dFacade="v3dFacade" :initData="shareData" @generating="generating" @exportReady="exportReady")
 
     ExportPanel(
-      v-if="expSettings.active"
+      v-if="expSettings.active" :disabled="isGenerating || exportStatus.busy"
       v-model:multiple="expSettings.multiple"
       v-model:ascii="expSettings.ascii"
-      @exportSTL="exportSTL"
-      @exportOBJ="exportOBJ"
-      @export3MF="export3MF"
+      @exportSTL="exportQrModel('STL')"
+      @exportOBJ="exportQrModel('OBJ')"
+      @export3MF="exportQrModel('3MF')"
       @exportPNG="exportPNG"
     )
       button.button.is-small.gen-export-btn(:title="$t('e.downloadHistory')" :aria-label="$t('e.downloadHistory') + ' ' + historyStore.getCollection().length" @click="historyDownloadModalVisible=true")
@@ -93,7 +93,7 @@
         span.is-hidden-mobile {{$t('e.downloadAll')}}
         span ({{ storeExport.getDownloadAll() }})
 
-ExportModal(v-if="exportModalVisible" :isActive="exportModalVisible" :warning="exportWarning" @close="exportModalVisible=false")
+ExportModal(v-if="exportModalVisible" :isActive="exportModalVisible" :status="exportStatus" :warning="exportWarning" @close="exportModalVisible=false")
 
 HistoryModal(
   v-if="historyDownloadModalVisible"
@@ -119,7 +119,6 @@ import SbpMoney from "@/components/monetisation/SbpMoney.vue";
 import YoomoneyWidget from "@/components/monetisation/YoomoneyWidget.vue";
 import { Share } from "@/entity/share";
 import { TooltipBuilder } from "@/entity/builder";
-import { ElMessage } from 'element-plus';
 import { useTourStore } from "@/store/tour";
 import { useTourPlacement } from "@/service/useTourPlacement";
 import { useGenerator } from "@/service/useGenerator";
@@ -160,9 +159,6 @@ export default {
     const gen = useGenerator({ fileName: buildFileName });
     const {
       startAnimation: _genStartAnimation,
-      exportSTL: _genExportSTL,
-      exportOBJ: _genExportOBJ,
-      export3MF: _genExport3MF,
       ...rest
     } = gen;
     return { tp, ...rest };
@@ -184,7 +180,6 @@ export default {
       randomTooltip: {},
       shareModalVisible: false,
       shareData: null,
-      exportTimer: 5000,
       tourStore: null,
       tourCurrent: 0,
     };
@@ -312,55 +307,9 @@ export default {
       this.storeExport.downloadAllUpdate();
       window.localStorage.setItem(this.storeExport.keyStoreAll, this.storeExport.getDownloadAll());
     },
-    exportOBJ() {
-      this.exportWarning = '';
-      this.exportModalVisible = true;
+    exportQrModel(format) {
       this.autoRotation = false;
-
-      setTimeout(async () => {
-        await this.v3dFacade.exportOBJ(`${buildFileName(this.options)}.obj`, {
-          onWarning: (warning) => { this.exportWarning = warning; },
-        });
-        const image = this.v3dFacade.getImageDataUrl();
-        this._recordQrExport(image);
-      }, this.exportTimer);
-    },
-    export3MF() {
-      this.exportWarning = '';
-      this.exportModalVisible = true;
-      this.autoRotation = false;
-
-      setTimeout(async () => {
-        try {
-          await this.v3dFacade.export3MF({ filename: `${buildFileName(this.options)}.3mf` });
-          const image = this.v3dFacade.getImageDataUrl();
-          this._recordQrExport(image);
-        } catch (error) {
-          this.exportModalVisible = false;
-          ElMessage.error(error instanceof Error ? error.message : 'Не удалось экспортировать 3MF.');
-        }
-      }, this.exportTimer);
-    },
-    exportSTL() {
-      this.exportWarning = '';
-      this.exportModalVisible = true;
-      this.autoRotation = false;
-
-      setTimeout(async () => {
-        try {
-          await this.v3dFacade.exportSTL({
-            binary: !this.expSettings.ascii,
-            multiple: this.expSettings.multiple,
-            filename: `${buildFileName(this.options)}.stl`,
-            onWarning: (warning) => { this.exportWarning = warning; },
-          });
-          const image = this.v3dFacade.getImageDataUrl();
-          this._recordQrExport(image);
-        } catch (error) {
-          console.error(error);
-          ElMessage.error(error instanceof Error ? error.message : 'Не удалось экспортировать STL.');
-        }
-      }, this.exportTimer);
+      return this.downloadModel(format, () => this._recordQrExport(this.v3dFacade.getImageDataUrl()));
     },
     createShare(hash, src) {
       return new Share({ hash: hash, img: { src: src }, options: this.options, date: new Date().getTime() });

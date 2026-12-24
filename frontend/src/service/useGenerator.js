@@ -18,9 +18,8 @@ import { sendExportScreenshot } from '@/service/sendExportScreenshot';
  * @param {Object} opts
  * @param {string} [opts.containerId='container3d'] — id of the DOM node hosting the renderer
  * @param {(options:Object) => string} opts.fileName — builds base filename (no extension)
- * @param {number} [opts.exportTimer=5000] — delay before export runs, matches the progress modal
  */
-export function useGenerator({ containerId = 'container3d', fileName, exportTimer = 5000 } = {}) {
+export function useGenerator({ containerId = 'container3d', fileName } = {}) {
   const storeExport = useExportList();
   const v3dFacade = markRaw(new V3DFacade({ debug: false }));
 
@@ -29,6 +28,7 @@ export function useGenerator({ containerId = 'container3d', fileName, exportTime
   const sceneReady = ref(false);
   const isGenerating = ref(false);
   const exportModalVisible = ref(false);
+  const exportStatus = reactive({ busy: false, format: '' });
   const exportWarning = ref('');
   const historyDownloadModalVisible = ref(false);
 
@@ -85,48 +85,44 @@ export function useGenerator({ containerId = 'container3d', fileName, exportTime
     return typeof fileName === 'function' ? fileName(options.value) : `model_${Date.now()}`;
   }
 
-  function exportSTL() {
+  // Capture the active scene on click. Delaying the call until after a
+  // countdown could export a later edit or an already disposed scene.
+  async function downloadModel(format, record = _recordExport) {
+    if (exportStatus.busy) return;
+    exportStatus.format = format;
+    exportStatus.busy = true;
     exportWarning.value = '';
     exportModalVisible.value = true;
-    setTimeout(async () => {
-      try {
+    try {
+      const filename = `${_name()}.${format.toLowerCase()}`;
+      const onWarning = warning => { exportWarning.value = warning; };
+      if (format === 'STL') {
         await v3dFacade.exportSTL({
           binary: !expSettings.ascii,
           multiple: expSettings.multiple,
-          filename: `${_name()}.stl`,
-          onWarning: (warning) => { exportWarning.value = warning; },
+          filename,
+          onWarning,
         });
-        _recordExport();
-      } catch (error) {
-        console.error(error);
-        ElMessage.error(error instanceof Error ? error.message : 'Не удалось экспортировать STL.');
+      } else if (format === 'OBJ') {
+        await v3dFacade.exportOBJ(filename, { onWarning });
+      } else if (format === '3MF') {
+        await v3dFacade.export3MF({ filename });
       }
-    }, exportTimer);
-  }
+    } catch (error) {
+      exportModalVisible.value = false;
+      ElMessage.error(error instanceof Error ? error.message : `Не удалось экспортировать ${format}.`);
+      return;
+    } finally {
+      exportStatus.busy = false;
+    }
 
-  function exportOBJ() {
-    exportWarning.value = '';
-    exportModalVisible.value = true;
-    setTimeout(async () => {
-      await v3dFacade.exportOBJ(`${_name()}.obj`, {
-        onWarning: (warning) => { exportWarning.value = warning; },
-      });
-      _recordExport();
-    }, exportTimer);
-  }
-
-  function export3MF() {
-    exportWarning.value = '';
-    exportModalVisible.value = true;
-    setTimeout(async () => {
-      try {
-        await v3dFacade.export3MF({ filename: `${_name()}.3mf` });
-        _recordExport();
-      } catch (error) {
-        exportModalVisible.value = false;
-        ElMessage.error(error instanceof Error ? error.message : 'Не удалось экспортировать 3MF.');
-      }
-    }, exportTimer);
+    // A failure to save local history must not report a failed download.
+    try {
+      record();
+    } catch (error) {
+      console.warn('Could not record download', error);
+      ElMessage.warning('Файл скачан, но сохранить запись в истории не удалось.');
+    }
   }
 
   function exportPNG(size) {
@@ -187,9 +183,11 @@ export function useGenerator({ containerId = 'container3d', fileName, exportTime
     generating,
     exportReady,
     menuVisible,
-    exportSTL,
-    exportOBJ,
-    export3MF,
+    exportStatus,
+    downloadModel,
+    exportSTL: () => downloadModel('STL'),
+    exportOBJ: () => downloadModel('OBJ'),
+    export3MF: () => downloadModel('3MF'),
     exportPNG,
     fillExportList,
     generatorMenu,

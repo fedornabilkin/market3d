@@ -212,6 +212,7 @@ export default {
       }
     },
     scheduleAutoGenerate() {
+      this.$emit('generating')
       // Дебаунсим частые изменения (слайдеры, ввод текста) в один запуск генерации.
       if (this._autoGenTimer) clearTimeout(this._autoGenTimer)
       this._autoGenTimer = setTimeout(() => {

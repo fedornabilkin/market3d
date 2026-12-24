@@ -433,8 +433,9 @@ export default {
     typeLabel: 'Type',
     multipleLabel: 'Multi',
 
-    modalTitle: 'Export STL',
-    downloadStart: 'Download will start in {0} sec.',
+    modalTitle: 'Export {format}',
+    preparing: 'Preparing file…',
+    orcaHint: 'Open the 3MF as a project in OrcaSlicer to keep part colors. Importing geometry only may discard the palette.',
     downloadStarted: 'Download has started.',
     motivationText: 'Now it is easy and simple to support a project financially. For example this one.',
     thankYouSupport: 'Thank you for your support and use of the project.',

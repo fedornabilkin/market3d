@@ -150,6 +150,7 @@ export default {
       }
     },
     scheduleAutoGenerate() {
+      this.$emit('generating')
       if (this._autoGenTimer) clearTimeout(this._autoGenTimer)
       this._autoGenTimer = setTimeout(() => {
         this._autoGenTimer = null

@@ -23,7 +23,7 @@ const error = ref('');
 const fileName = () => `whistle_${settings.scale}pct_${Date.now()}`;
 const {
   v3dFacade, initScene, sceneReady, expSettings, exportReady, exportSTL, exportOBJ, export3MF, exportPNG,
-  exportWarning, exportModalVisible, historyDownloadModalVisible, fillExportList, storeExport,
+  exportStatus, exportWarning, exportModalVisible, historyDownloadModalVisible, fillExportList, storeExport,
 } = useGenerator({ fileName });
 
 function valid(value) {
@@ -136,6 +136,6 @@ onBeforeUnmount(() => resize?.disconnect());
           i.fa.fa-calendar-day
         span.is-hidden-mobile {{ $t('e.downloadHistory') }}
         span ({{ history.getCollection().length }})
-  ExportModal(v-if="exportModalVisible" :isActive="true" :warning="exportWarning" @close="exportModalVisible = false")
+  ExportModal(v-if="exportModalVisible" :isActive="true" :status="exportStatus" :warning="exportWarning" @close="exportModalVisible = false")
   HistoryModal(v-if="historyDownloadModalVisible" :isActive="true" :store="history" :title="$t('e.downloadHistory')" @recovery="item => restore(item.options.whistle)" @close="historyDownloadModalVisible = false")
 </template>

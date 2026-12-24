@@ -226,6 +226,7 @@ export default class BaseGenerator {
         bevelEnabled: false,
         curveSegments: 32,
       });
+      geo.userData.keychainHoleRadius = holeDiam / 2;
       return new THREE.Mesh(geo, material);
     };
 

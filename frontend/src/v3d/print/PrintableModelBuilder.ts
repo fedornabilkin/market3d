@@ -18,6 +18,8 @@ export interface PrintablePart {
 
 export interface PrintableModelBuildOptions {
   allowDisconnected?: boolean;
+  /** Keep the same bores when exporting the parts of a ZIP individually. */
+  keychain?: THREE.Object3D;
 }
 
 export interface PrintableModel {
@@ -45,7 +47,7 @@ export async function buildPrintableModel(
 
   let geometry: THREE.BufferGeometry;
   try {
-    geometry = await unionPrintableParts(parts);
+    geometry = await unionPrintableParts(parts, options.keychain);
   } catch (error) {
     throw new PrintableModelBuildError(
       `Не удалось собрать печатную модель: ${error instanceof Error ? error.message : String(error)}`,

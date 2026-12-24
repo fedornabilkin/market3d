@@ -286,7 +286,7 @@ export class V3DFacade {
         if (parts[key]) {
           const prepared = await this._prepareExportObject(
             { [key]: parts[key] },
-            { allowDisconnected: true, isolated: true },
+            { allowDisconnected: true, isolated: true, keychain: parts.keychain },
             parts[key],
             onWarning,
           );
@@ -379,13 +379,12 @@ export class V3DFacade {
     const { allowDisconnected = false, isolated = false } = options;
     const parts = Object.entries(nodes)
       .filter(([, object]) => Boolean(object))
-      .map(([id, object]) => ({
-        id,
-        object,
-        isBase: isolated || id === 'base' || id === 'backing',
-        applyPlanarOverlap: isolated ? id !== 'base' && id !== 'backing' : undefined,
-      }));
-    const { geometry } = await buildPrintableModel(parts, { allowDisconnected });
+      .map(([id, object]) => {
+        // The tab rests on the bed alongside the plate, unlike raised details.
+        const onBed = ['base', 'backing', 'keychain'].includes(id);
+        return { id, object, isBase: isolated || onBed, applyPlanarOverlap: !onBed };
+      });
+    const { geometry } = await buildPrintableModel(parts, { allowDisconnected, keychain: options.keychain });
     return new THREE.Mesh(geometry, new THREE.MeshBasicMaterial());
   }
 

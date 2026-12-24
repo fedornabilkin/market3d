@@ -16,8 +16,54 @@ export function initManifoldKernel(): Promise<ManifoldToplevel> {
   modulePromise ??= Module().then((module) => {
     module.setup();
     return module;
+  }).catch(error => {
+    // A temporary WASM download failure must not poison future attempts.
+    modulePromise = undefined;
+    console.warn('Manifold initialization failed', error);
+    throw new Error('Не удалось загрузить модуль подготовки модели. Повторите скачивание.');
   });
   return modulePromise;
+}
+
+// Tabs can be mirrored or mounted inside a transformed group (stele). Drill
+// after union, since a plate or raised border can otherwise fill the hole.
+function keychainHoles(objects: readonly THREE.Object3D[]) {
+  const holes: { x: number; y: number; radius: number }[] = [];
+  for (const root of objects) {
+    root.updateWorldMatrix(true, true);
+    root.traverseVisible(mesh => {
+      if (!(mesh instanceof THREE.Mesh)) return;
+      const radius = mesh.geometry.userData.keychainHoleRadius;
+      if (!radius) return;
+      const { x, y } = mesh.getWorldPosition(new THREE.Vector3());
+      holes.push({ x, y, radius });
+    });
+  }
+  return holes;
+}
+
+function drillHoles(
+  module: ManifoldToplevel,
+  solid: KernelSolid,
+  holes: ReturnType<typeof keychainHoles>,
+): KernelSolid {
+  if (!holes.length || solid.isEmpty()) return solid;
+  const { min, max } = solid.boundingBox();
+  const cutters: KernelSolid[] = [];
+  try {
+    for (const { x, y, radius } of holes) {
+      if (x + radius < min[0] || x - radius > max[0] || y + radius < min[1] || y - radius > max[1]) continue;
+      const tool = module.Manifold.cylinder(max[2] - min[2] + 2, radius, radius, 64);
+      try {
+        cutters.push(tool.translate(x, y, min[2] - 1));
+      } finally {
+        tool.delete();
+      }
+    }
+    return cutters.length ? module.Manifold.difference([solid, ...cutters]) : solid;
+  } finally {
+    cutters.forEach(tool => tool.delete());
+  }
 }
 
 /**
@@ -25,8 +71,9 @@ export function initManifoldKernel(): Promise<ManifoldToplevel> {
  * single robust n-ary union. This is the common print path for generators,
  * constructor output, and future solid-producing features.
  */
-export async function unionPrintableParts(parts: readonly PrintablePart[]): Promise<THREE.BufferGeometry> {
+export async function unionPrintableParts(parts: readonly PrintablePart[], keychain?: THREE.Object3D): Promise<THREE.BufferGeometry> {
   const module = await initManifoldKernel();
+  const holes = keychainHoles(keychain ? [keychain] : parts.map(part => part.object));
   const solids: KernelSolid[] = [];
   try {
     for (const part of parts) {
@@ -61,27 +108,25 @@ export async function unionPrintableParts(parts: readonly PrintablePart[]): Prom
     }
     if (solids.length === 0) throw new Error('Нет геометрии для экспорта STL.');
 
-    const result = module.Manifold.union(solids);
+    const union = module.Manifold.union(solids);
+    solids.push(union);
+    const result = drillHoles(module, union, holes);
+    if (result !== union) solids.push(result);
     const status = result.status();
     if (status !== 'NoError') {
-      result.delete();
       throw new Error(`CAD-ядро не смогло объединить модель: ${status}.`);
     }
+    const simplified = result.simplify(OUTPUT_TOLERANCE);
     try {
-      const simplified = result.simplify(OUTPUT_TOLERANCE);
+      const baked = simplified.asOriginal();
       try {
-        const baked = simplified.asOriginal();
-        try {
-          const geometry = fromKernelMesh(baked.getMesh());
-          return normalizeKernelOutput(module, geometry);
-        } finally {
-          baked.delete();
-        }
+        const geometry = fromKernelMesh(baked.getMesh());
+        return normalizeKernelOutput(module, geometry);
       } finally {
-        simplified.delete();
+        baked.delete();
       }
     } finally {
-      result.delete();
+      simplified.delete();
     }
   } finally {
     solids.forEach((solid) => solid.delete());
@@ -132,11 +177,15 @@ export async function buildMaterialVolumes(parts: readonly THREE.Object3D[]): Pr
       if (i > 0) covered = covered ? own(covered.add(layer)) : layer;
     }
 
+    const holes = keychainHoles(parts);
     const volumes: MaterialVolume[] = [];
     for (const [color, solids] of byColor) {
       if (!solids.length) continue;
       const solid = own(module.Manifold.union(solids));
-      const baked = own(solid.asOriginal());
+      const drilled = drillHoles(module, solid, holes);
+      if (drilled !== solid) own(drilled);
+      if (drilled.isEmpty()) continue;
+      const baked = own(drilled.asOriginal());
       const mesh = baked.getMesh();
       // asOriginal bakes world transforms and drops property seams. Only XYZ
       // was supplied to the kernel, so every vertex is shared by adjacent faces.
@@ -188,7 +237,8 @@ function createKernelSolid(
   transform: THREE.Matrix4,
   planarOffset: number,
 ): KernelSolid {
-  const sourceExtrusion = rebuildExtrusion(module, geometry, transform, planarOffset);
+  const offset = geometry.userData.joinOutline ? PLANAR_JOIN_OVERLAP : planarOffset;
+  const sourceExtrusion = rebuildExtrusion(module, geometry, transform, offset);
   if (sourceExtrusion) return sourceExtrusion;
   const planarExtrusion = rebuildPlanarExtrusion(module, geometry, transform, planarOffset);
   if (planarExtrusion) return planarExtrusion;
@@ -276,7 +326,11 @@ function rebuildExtrusion(
   for (const shape of shapes) {
     const points = shape.extractPoints(options.curveSegments ?? 12);
     contours.push(toKernelContour(points.shape));
-    for (const hole of points.holes) contours.push(toKernelContour(hole));
+    // The preview has a hole in the tab itself. Its printable counterpart is
+    // cut through every overlapping material using the same world coordinates.
+    if (!geometry.userData.keychainHoleRadius) {
+      for (const hole of points.holes) contours.push(toKernelContour(hole));
+    }
   }
   const usableContours = contours.filter((contour) => contour.length >= 3);
   if (usableContours.length === 0) return undefined;

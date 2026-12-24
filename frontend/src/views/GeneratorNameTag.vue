@@ -73,7 +73,7 @@
         .gen-viewport(id="container3d" :class="{ 'is-loading': isGenerating }")
 
       ExportPanel(
-        v-if="expSettings.active"
+        v-if="expSettings.active" :disabled="isGenerating || exportStatus.busy"
         v-model:multiple="expSettings.multiple"
         v-model:ascii="expSettings.ascii"
         @exportSTL="exportSTL"
@@ -93,7 +93,7 @@
           span.is-hidden-mobile {{ $t('e.downloadAll') }}
           span ({{ storeExport.getDownloadAll() }})
 
-  ExportModal(v-if="exportModalVisible" :isActive="exportModalVisible" :warning="exportWarning" @close="exportModalVisible=false")
+  ExportModal(v-if="exportModalVisible" :isActive="exportModalVisible" :status="exportStatus" :warning="exportWarning" @close="exportModalVisible=false")
 
   HistoryModal(
     v-if="historyDownloadModalVisible"

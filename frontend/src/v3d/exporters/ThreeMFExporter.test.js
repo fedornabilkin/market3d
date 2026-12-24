@@ -33,7 +33,7 @@ describe('3MF export', () => {
     expect(volumes.map(volumeOf)).toEqual([12, 4]);
   });
 
-  it('writes shared vertices, independent build items, and matching core and Prusa filament assignments', async () => {
+  it('writes shared vertices, independent build items, and matching core, Prusa and Orca filament assignments', async () => {
     const body = new Group();
     body.userData.printObjectName = 'Body';
     body.add(box('#ffffff', 0), box('#4876ab', 1));
@@ -44,17 +44,36 @@ describe('3MF export', () => {
     const model = await archive.file('3D/3dmodel.model').async('string');
     const config = await archive.file('Metadata/Slic3r_PE_model.config').async('string');
     const profile = await archive.file('Metadata/Slic3r_PE.config').async('string');
-    expect(model).toContain('<item objectid="2"/><item objectid="3"/>');
+    const project = JSON.parse(await archive.file('Metadata/project_settings.config').async('string'));
+    const orca = await archive.file('Metadata/model_settings.config').async('string');
+    expect(project.filament_colour).toEqual(['#FFFFFF', '#4876AB']);
+    for (const field of ['filament_settings_id', 'filament_diameter', 'filament_is_support', 'filament_type']) {
+      expect(project[field]).toHaveLength(project.filament_colour.length);
+    }
+    expect(model).toContain('<metadata name="OrcaSlicer">2.3.2</metadata>');
+    const layout = '1 0 0 0 1 0 0 0 1 97 100 1';
+    expect(model).toContain(`<item objectid="2" transform="${layout}"/><item objectid="5" transform="${layout}"/>`);
+    expect(model).toContain('<components><component objectid="3"/><component objectid="4"/></components>');
+    expect(model).toContain('<components><component objectid="6"/></components>');
+    expect([...orca.matchAll(/key="object_id" value="(\d+)"/g)].map(m => m[1])).toEqual(['2', '5']);
+    expect([...orca.matchAll(/<object id="(\d+)"/g)].map(m => m[1])).toEqual(['2', '5']);
+    const parts = [...orca.matchAll(/<part id="(\d+)".*?key="extruder" value="(\d+)".*?<\/part>/g)];
+    expect(parts.map(m => m.slice(1))).toEqual([['3', '1'], ['4', '2'], ['6', '1']]);
     expect([...model.matchAll(/displaycolor="(.*?)"/g)].map(m => m[1])).toEqual(['#FFFFFFFF', '#4876ABFF']);
     expect(profile).toContain('; filament_colour = #FFFFFF;#4876AB');
     expect(profile).toContain('; nozzle_diameter = 0.4,0.4');
     const configs = [...config.matchAll(/<object .*?<\/object>/g)];
-    for (const [i, match] of [...model.matchAll(/<object .*?<\/object>/g)].entries()) {
+    const meshes = [...model.matchAll(/<object id="(\d+)"[^>]*><mesh>.*?<\/mesh><\/object>/g)];
+    expect(meshes).toHaveLength(3);
+    for (const [i, match] of meshes.entries()) {
+      expect(parts[i][1]).toBe(match[1]);
+      expect(configs[i][0]).toContain(`<object id="${match[1]}"`);
       const triangles = [...match[0].matchAll(/<triangle v1="(\d+)" v2="(\d+)" v3="(\d+)" pid="1" p1="(\d+)"\/>/g)];
       let first = 0;
       for (const range of configs[i][0].matchAll(/<volume firstid="(\d+)" lastid="(\d+)">(.*?)<\/volume>/g)) {
         expect(Number(range[1])).toBe(first);
         const extruder = Number(range[3].match(/key="extruder" value="(\d+)"/)[1]);
+        expect(extruder).toBe(Number(parts[i][2]));
         const edges = new Map();
         for (const [, a, b, c, material] of triangles.slice(first, Number(range[2]) + 1)) {
           expect(Number(material) + 1).toBe(extruder);
