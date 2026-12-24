@@ -17,7 +17,7 @@ GeneratorSettingsPanel(
 )
   Base(:options='options' :unit='unit')
   Qr(:options='options' :unit='unit')
-  Text(:options='options' :unit='unit')
+  Text(:options='options' :unit='unit' :formatting='true')
   Border(:options='options' :unit='unit')
   Keychain(:options='options' :unit='unit')
   Icon(:options='options' :unit='unit')

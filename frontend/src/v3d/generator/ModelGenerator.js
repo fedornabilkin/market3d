@@ -10,8 +10,28 @@ import BaseGenerator, {parseHexColor} from '@/v3d/generator/base';
 import {RectangleRoundedShape} from "@/v3d/primitives/shape";
 import {SVGLoader} from "three/examples/jsm/loaders/SVGLoader.js";
 import {Magnet} from "@/v3d/entity";
+import { bold, italic, strike, parseTextLine } from '@/features/qr/textFormatting'
 
 const lineSpacing = 2
+const labelFonts = [
+  new Font(fontInterSemiBold),
+  new Font(fontInterSemiBoldItalic),
+  new Font(fontInterExtraBold),
+  new Font(fontInterExtraBoldItalic),
+]
+
+// Stele and barcode labels keep their whole-line syntax.
+function wholeLine(text) {
+  let style = 0
+  for (const mask of [italic, bold, bold | italic]) {
+    const marker = '*'.repeat(mask)
+    if (text.startsWith(marker) && text.endsWith(marker)) {
+      text = text.slice(mask, -mask)
+      style = mask
+    }
+  }
+  return { text, style }
+}
 
 /**
  * Unified generator class for creating 3D models with or without QR code
@@ -220,69 +240,66 @@ export default class ModelGenerator extends BaseGenerator {
     return group
   }
 
-  /**
-   * @return {THREE.Group|undefined} the mesh of the text
-   */
-  getTextMesh() {
-    if (!this.options.text.active) {
-      return undefined
+  /** @return {THREE.Group|undefined} Printable lettering, one baseline per line. */
+  getTextMesh({ inline = this.options.code.active } = {}) {
+    const { text, base, code } = this.options
+    if (!text.active) return undefined
+
+    const lines = text.message.trim().split('\n')
+    text.height = (text.size + text.margin) * lines.length + lineSpacing * (lines.length - 1) - text.margin
+    const lineHeight = text.size + (lines.length > 1 ? lineSpacing : 0)
+    const material = new THREE.MeshPhongMaterial({ color: parseHexColor(text.color, 0x000000) })
+    const group = new THREE.Group()
+
+    for (const [index, line] of lines.entries()) {
+      const runs = inline ? parseTextLine(line) : [wholeLine(line)]
+      const parts = []
+      let x = 0
+      let strikeStart = 0
+      for (const [i, run] of runs.entries()) {
+        const font = labelFonts[run.style & (bold | italic)]
+        if (run.text.trim()) {
+          const geometry = new TextGeometry(run.text, { font, size: text.size, depth: text.depth })
+          const mesh = new THREE.Mesh(geometry, material)
+          mesh.position.x = x
+          parts.push(mesh)
+        }
+
+        // Match FontLoader's advance, including spaces and side bearings.
+        // Using bounding box widths would join neighbouring words together.
+        const { glyphs, resolution } = font.data
+        const scale = text.size / resolution
+        for (const char of run.text) x += (glyphs[char] ?? glyphs['?']).ha * scale
+
+        if (run.style & strike) {
+          if (!(runs[i + 1]?.style & strike) && x > strikeStart) {
+            // One continuous, printable bar even when the font changes.
+            const bar = new THREE.Mesh(
+              new THREE.BoxGeometry(x - strikeStart, text.size * 0.1, text.depth),
+              material,
+            )
+            bar.position.set((strikeStart + x) / 2, text.size * 0.44, text.depth / 2)
+            parts.push(bar)
+          }
+        } else {
+          strikeStart = x
+        }
+      }
+
+      // Center the whole line using the original label alignment and offsets.
+      const bounds = new THREE.Box3()
+      for (const part of parts) bounds.expandByObject(part)
+      const left = text.offsetX - bounds.getSize(new THREE.Vector3()).x / 2
+      let y = text.height / 2 - lineHeight * index - text.size + text.offsetY
+      if (code.active) y -= base.width - base.height / 2 + lineHeight - code.margin
+      for (const part of parts) {
+        part.position.x += left
+        part.position.y += y
+        part.position.z += base.depth
+        group.add(part)
+      }
     }
-    const textGroup = new THREE.Group()
-
-    const correctText = (text) => {
-      let font = new Font(fontInterSemiBold)
-      if (text.startsWith('*') && text.endsWith('*')) {
-        font = new Font(fontInterSemiBoldItalic)
-        text = text.slice(1, -1)
-      }
-      if (text.startsWith('**') && text.endsWith('**')) {
-        font = new Font(fontInterExtraBold)
-        text = text.slice(2, -2)
-      }
-      if (text.startsWith('***') && text.endsWith('***')) {
-        font = new Font(fontInterExtraBoldItalic)
-        text = text.slice(3, -3)
-      }
-      return {text, font}
-    }
-
-    const textLines = this.options.text.message.trim().split('\n')
-    let numLines = textLines.length
-    this.options.text.height = (this.options.text.size + this.options.text.margin) * numLines + lineSpacing * (numLines - 1) - this.options.text.margin
-
-    const textColor = parseHexColor(this.options.text?.color, 0x000000)
-    const materialText = new THREE.MeshPhongMaterial({ color: textColor })
-
-    for (let i = 0; i < numLines; i++) {
-      const {text, font} = correctText(textLines[i])
-
-      const tempTextGeometry = new TextGeometry(text, {
-        font: font,
-        size: this.options.text.size,
-        depth: this.options.text.depth,
-      })
-      const subtitleMesh = new THREE.Mesh(tempTextGeometry, materialText)
-      const textSize = this.getBoundingBoxSize(subtitleMesh)
-
-      const lineSpacingCurrent = (i < numLines && numLines > 1 ) ? lineSpacing : 0
-      const oneHeight = this.options.text.size + lineSpacingCurrent
-      const posBase = this.options.text.height - oneHeight * i
-      let posY = posBase - this.options.text.size
-      const alignment = -textSize.x / 2
-
-      subtitleMesh.position.set(alignment, posY, this.options.base.depth)
-      subtitleMesh.position.y -= this.options.text.height / 2
-
-      if (this.options.code.active) {
-        subtitleMesh.position.y -= this.options.base.width - this.options.base.height / 2 + oneHeight - this.options.code.margin
-      }
-
-      subtitleMesh.position.x += this.options.text.offsetX
-      subtitleMesh.position.y += this.options.text.offsetY
-
-      textGroup.add(subtitleMesh)
-    }
-    return textGroup
+    return group
   }
 
   /**

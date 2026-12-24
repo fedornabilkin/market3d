@@ -1,7 +1,8 @@
 <script setup>
+import QrTextEditor from './QrTextEditor.vue'
 import OffsetField from '@/components/forms/OffsetField.vue'
 
-const props = defineProps(['options', 'unit', 'label'])
+const props = defineProps(['options', 'unit', 'label', 'formatting'])
 </script>
 
 <template lang="pug">
@@ -25,23 +26,15 @@ const props = defineProps(['options', 'unit', 'label'])
         .field-body
           .field
             .control
-              textarea.textarea.is-small(rows='3' v-model='props.options.text.message' :placeholder="$t('form.text.placeholder')")
-              //.buttons.are-small.mt-2.is-pulled-right
-                button(:class="{button: true, 'is-primary': props.options.text.align === 'left'}" @click="props.options.text.align = 'left'")
-                  span.icon.is-small
-                    i.fas.fa-align-left
-                button(:class="{ button: true, 'is-primary': props.options.text.align === 'center'}" @click="props.options.text.align = 'center'")
-                  span.icon.is-small
-                    i.fas.fa-align-center
-                button(:class="{ button: true, 'is-primary': props.options.text.align === 'right'}" @click="props.options.text.align = 'right'")
-                  span.icon.is-small
-                    i.fas.fa-align-right
-              p.help.content
-                | {{ $t('form.text.textLabel') }}
-                br
-                .tags.is-multiline
-                  .tag.is-light {{ $t('form.text.italic') }}
-                  .tag.is-light {{ $t('form.text.bold') }}
+              QrTextEditor(v-if="formatting" v-model="props.options.text.message")
+              template(v-else)
+                textarea.textarea.is-small(rows='3' v-model='props.options.text.message' :placeholder="$t('form.text.placeholder')")
+                p.help.content
+                  | {{ $t('form.text.textLabel') }}
+                  br
+                  .tags.is-multiline
+                    .tag.is-light {{ $t('form.text.italic') }}
+                    .tag.is-light {{ $t('form.text.bold') }}
       .field.is-horizontal
         .field-body
           .field

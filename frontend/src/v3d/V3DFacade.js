@@ -148,7 +148,7 @@ export class V3DFacade {
       border: this.currentGenerator.getBorderMesh(),
       keychain: this.currentGenerator.getKeychainMesh(),
       icon: this.currentGenerator.getIconMesh(),
-      text: this.currentGenerator.getTextMesh(),
+      text: this.currentGenerator.getTextMesh({ inline: !entitiesData.barcode }),
     };
     
     // Генерируем QR код если нужно (меш строится синхронно — один Mesh с merged BufferGeometry)
