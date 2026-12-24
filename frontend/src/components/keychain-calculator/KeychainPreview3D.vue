@@ -6,16 +6,9 @@ import { V3DFacade } from '@/v3d/V3DFacade';
 import GRZGenerator from '@/v3d/generator/GRZGenerator';
 import { demoSettings } from '@/components/example/demoModels';
 import { makeWhistle } from '@/features/keychain-calculator/whistle';
-import phone from '@/data/keychain-phone-preview.json';
-import address from '@/data/keychain-address-preview.json';
-import qr from '@/data/keychain-qr-preview.json';
-import windshield from '@/data/keychain-windshield-preview.json';
-import callsign from '@/data/keychain-callsign-preview.json';
-import pet from '@/data/keychain-pet-preview.json';
-import child from '@/data/keychain-child-preview.json';
+import { qrPreset } from '@/features/keychain-calculator/presets';
 
 const props = defineProps<{ slug: string; label: string; paused: boolean; index: number }>();
-const configs = { phone, address, qr, windshield, callsign, pet, child };
 const container = ref<HTMLElement | null>(null);
 const loading = ref(true);
 const failed = ref(false);
@@ -103,7 +96,7 @@ async function start() {
     } else if (props.slug === 'whistle') {
       box.replaceModelNodes(makeWhistle());
     } else {
-      const config = structuredClone(configs[props.slug as keyof typeof configs]);
+      const config = qrPreset(props.slug);
       if (config.code.active) {
         facade.setQRCodeBitMask(qrcode.create(config.content, {
           errorCorrectionLevel: config.code.errorCorrectionLevel,
@@ -180,7 +173,7 @@ onBeforeUnmount(() => {
   place-items: center;
   color: var(--accent);
   overflow: hidden;
-  cursor: grab;
+  cursor: pointer;
 }
 .keychain-preview-3d:active { cursor: grabbing; }
 .keychain-preview-3d :deep(canvas) {

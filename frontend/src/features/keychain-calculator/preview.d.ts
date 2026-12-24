@@ -31,6 +31,7 @@ declare module 'qrcode' {
 }
 
 declare module '@/components/example/demoModels' {
+  export function exampleRoute(model: string): { name: string; query: { example: string } };
   export function demoSettings(model: 'grz'): object;
 }
 

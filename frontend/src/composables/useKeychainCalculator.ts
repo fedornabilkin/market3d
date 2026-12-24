@@ -1,4 +1,4 @@
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { loadKeychainCalculatorConfig, resolveCalculatorConfig } from '@/features/keychain-calculator/config';
 import { calculateKeychainOrder } from '@/features/keychain-calculator/pricing';
@@ -17,8 +17,6 @@ export function useKeychainCalculator() {
   const error = ref<Error | null>(null);
   const now = ref(Date.now());
   let clockTimer: ReturnType<typeof setInterval> | undefined;
-  let urlTimer: ReturnType<typeof setTimeout> | undefined;
-  let initialized = false;
 
   const resolvedConfig = computed(() => (
     config.value ? resolveCalculatorConfig(config.value, new Date(now.value)) : null
@@ -53,10 +51,12 @@ export function useKeychainCalculator() {
     if (quantity > 0) next[productSlug] = quantity;
     else delete next[productSlug];
     quantities.value = next;
+    void syncUrl();
   }
 
   function reset(): void {
     quantities.value = {};
+    void syncUrl();
   }
 
   function restoreFromUrl(): void {
@@ -83,19 +83,10 @@ export function useKeychainCalculator() {
     await router.replace({ query });
   }
 
-  watch(selections, () => {
-    if (!initialized) return;
-    if (urlTimer) clearTimeout(urlTimer);
-    urlTimer = setTimeout(() => {
-      void syncUrl();
-    }, 200);
-  }, { deep: true });
-
   onMounted(async () => {
     try {
       config.value = await loadKeychainCalculatorConfig();
       restoreFromUrl();
-      initialized = true;
       clockTimer = setInterval(() => {
         now.value = Date.now();
       }, 1000);
@@ -109,7 +100,6 @@ export function useKeychainCalculator() {
 
   onBeforeUnmount(() => {
     if (clockTimer) clearInterval(clockTimer);
-    if (urlTimer) clearTimeout(urlTimer);
   });
 
   return {

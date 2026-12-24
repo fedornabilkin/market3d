@@ -1,3 +1,5 @@
+import { calculatorExample, qrPreset, qrProductSlugs } from '@/features/keychain-calculator/presets'
+import { defaultWhistleSettings } from '@/features/keychain-calculator/whistle'
 import { Barcode, Base, Border, Code, CoasterRings, Icon, Keychain, Magnet, NameTag, Text } from '@/v3d/entity'
 import { createStele, defaultSteleSettings, positionSteleOnStand } from '@/v3d/generator/SteleGenerator'
 
@@ -160,8 +162,23 @@ function nametagDemoSettings() {
   }) }
 }
 
+function calculatorQrSettings(slug) {
+  const options = qrPreset(slug)
+  // Form actions such as toggling the code or changing the icon need the entity methods.
+  for (const [field, Entity] of Object.entries({
+    base: Base, border: Border, code: Code, text: Text, icon: Icon, keychain: Keychain, magnet: Magnet,
+  })) {
+    options[field] = new Entity(options[field])
+  }
+  return options
+}
+
 // A URL selects only a built-in model. The gallery and editor each get a fresh copy.
 const examples = {
+  ...Object.fromEntries(qrProductSlugs.map(slug => [
+    calculatorExample(slug), { route: 'GeneratorQR', settings: () => calculatorQrSettings(slug) },
+  ])),
+  whistle: { route: 'GeneratorWhistle', settings: () => ({ whistle: defaultWhistleSettings() }) },
   qr: { route: 'GeneratorQR', settings: qrDemoSettings },
   key: { route: 'GeneratorQR', settings: keyDemoSettings },
   stele: { route: 'GeneratorStele', settings: steleDemoSettings },

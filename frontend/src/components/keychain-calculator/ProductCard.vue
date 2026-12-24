@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
+import { exampleRoute } from '@/components/example/demoModels';
+import { calculatorExample } from '@/features/keychain-calculator/presets';
 import DiscountProgress from './DiscountProgress.vue';
 import KeychainPreview3D from './KeychainPreview3D.vue';
 import { formatDiscount, formatMoney } from '@/features/keychain-calculator/money';
@@ -65,6 +68,40 @@ const nextDiscountText = computed(() => (
     : t('keychainCalculator.maxQuantityDiscount')
 ));
 
+const router = useRouter();
+const generatorRoute = computed(() => exampleRoute(calculatorExample(props.pricing.product.slug)));
+const generatorLabel = computed(() => t('keychainCalculator.openGenerator', { name: t(props.pricing.product.nameKey) }));
+
+// OrbitControls captures the pointer on the canvas. A rotation can still end in a native click.
+let press: { x: number; y: number; id: number } | undefined;
+let suppressClick = false;
+function cancelPress() {
+  press = undefined;
+  suppressClick = true;
+}
+
+function startPress(event: PointerEvent) {
+  if (!event.isPrimary) return cancelPress();
+  suppressClick = false;
+  press = { x: event.clientX, y: event.clientY, id: event.pointerId };
+}
+
+function trackPress(event: PointerEvent) {
+  if (!press || press.id !== event.pointerId) return;
+  if (Math.hypot(event.clientX - press.x, event.clientY - press.y) > 6) return cancelPress();
+  if (event.type !== 'pointerup') return;
+  press = undefined;
+  // Some browsers omit the click on a tap immediately after a swipe.
+  if (event.pointerType === 'touch') {
+    suppressClick = true;
+    void router.push(generatorRoute.value);
+  }
+}
+
+function guardClick(event: MouseEvent) {
+  if (suppressClick && event.detail !== 0) event.preventDefault();
+}
+
 function changeQuantity(value: number | undefined): void {
   emit('updateQuantity', value ?? 0);
 }
@@ -72,9 +109,14 @@ function changeQuantity(value: number | undefined): void {
 
 <template lang="pug">
 article.product-card(:class="{ 'product-card--selected': selected }" :data-product="pricing.product.slug")
-  .product-card__image
+  RouterLink.product-card__image(
+    :to="generatorRoute" :aria-label="generatorLabel" :title="generatorLabel" draggable="false"
+    @pointerdown.capture="startPress" @pointermove.capture="trackPress" @pointerup.capture="trackPress"
+    @pointercancel="cancelPress" @contextmenu="cancelPress" @dragstart.prevent @click.capture="guardClick"
+  )
     KeychainPreview3D(:slug="pricing.product.slug" :label="$t(pricing.product.nameKey)" :paused="paused" :index="index")
       img(v-if="pricing.product.image" :src="pricing.product.image" alt="" loading="lazy")
+    i.fa.fa-arrow-right.product-card__open(aria-hidden="true")
     span.product-card__chosen(v-if="selected" aria-hidden="true")
       i.fa.fa-check
   .product-card__body
@@ -130,6 +172,21 @@ article.product-card(:class="{ 'product-card--selected': selected }" :data-produ
   background:
     radial-gradient(color-mix(in srgb, var(--tone) 19%, transparent) 1px, transparent 1px) center / 16px 16px,
     linear-gradient(140deg, color-mix(in srgb, var(--tone) 7%, var(--paper)), color-mix(in srgb, var(--tone) 24%, var(--paper)));
+}
+.product-card__image:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.product-card__open {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  color: var(--accent);
+  background: var(--paper);
+  font-size: 12px;
+  pointer-events: none;
 }
 .product-card__image img { max-width: 100%; max-height: 100%; object-fit: contain; }
 .product-card__chosen {

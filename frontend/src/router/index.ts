@@ -30,6 +30,12 @@ const routes: RouteRecordRaw[] = [
       meta: { requiresAuth: false },
     },
     {
+      path: '/generator/whistle',
+      name: 'GeneratorWhistle',
+      component: () => import('../views/GeneratorWhistle.vue'),
+      meta: { requiresAuth: false },
+    },
+    {
       path: '/generator/grz',
       name: 'GeneratorGRZ',
       component: () => import('../views/GeneratorGRZ.vue'),
