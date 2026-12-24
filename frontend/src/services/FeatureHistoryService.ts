@@ -13,13 +13,25 @@ export class FeatureHistoryService {
   ) {}
 
   capture(): FeatureDocumentJSON | null {
-    return this.getDocument()?.toJSON() ?? null;
+    const document = this.getDocument();
+    if (!document) return null;
+    const snapshot = document.toJSON();
+    // Undo/redo is synchronous. Keep references to imported meshes in memory
+    // without putting geometry into saved files or localStorage.
+    for (const feature of snapshot.features) {
+      if (feature.type !== 'imported') continue;
+      const source = document.graph.get(feature.id);
+      if (source) feature.params = { ...source.params };
+    }
+    return snapshot;
   }
 
   push(before: FeatureDocumentJSON | null, after: FeatureDocumentJSON | null): boolean {
     const document = this.getDocument();
     if (!document || !before || !after) return false;
-    this.manager.push(new FeatureSnapshotCommand(before, after, document));
+    // Import replaces the document in this slot. Older undo commands must
+    // restore into the active document too. Switching slots clears the stack.
+    this.manager.push(new FeatureSnapshotCommand(before, after, this.getDocument));
     return true;
   }
 

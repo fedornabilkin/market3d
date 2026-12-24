@@ -4,11 +4,11 @@
     button.scene-tab(
       v-for="index in sceneCount"
       :key="index"
-      :class="{ 'is-active': activeSceneIndex === index - 1 }"
+      :aria-pressed="activeSceneIndex === index - 1"
       @click="$emit('switch-scene', index - 1)"
     ) Сцена {{ index }}
   .panel-header
-    span Feature graph
+    span Дерево сцены
     .panel-header-actions
       button.btn-icon(@click="$emit('save')" title="Сохранить сцену в файл")
         i.fas.fa-save
@@ -24,11 +24,12 @@
       @select="$emit('select', $event)"
     )
   .panel-actions
-    .shape-icons
+    .shape-icons(role="group" aria-label="Добавить фигуру")
       button.shape-btn(
         v-for="shape in shapes"
         :key="shape.type"
         :title="shape.title"
+        :aria-label="shape.title"
         :disabled="addDisabled"
         @click="$emit('add', shape.type)"
       )
@@ -61,24 +62,3 @@ defineEmits<{
   add: [type: PrimitiveType];
 }>();
 </script>
-
-<style scoped>
-.constructor-panel { padding:.75rem; overflow:auto; }
-.constructor-panel--nodes { flex:0 0 auto; border-bottom:1px solid #d0d0d0; max-height:50%; }
-.scene-switcher { display:flex; margin-bottom:.5rem; border:1px solid #d0d0d0; border-radius:6px; overflow:hidden; }
-.scene-tab { flex:1; padding:.35rem 0; font-size:.8rem; font-weight:500; border:0; background:#f5f5f5; color:#666; cursor:pointer; }
-.scene-tab:not(:last-child) { border-right:1px solid #d0d0d0; }
-.scene-tab:hover:not(.is-active) { background:#e8e8e8; color:#333; }
-.scene-tab.is-active { background:#4a7cff; color:#fff; font-weight:600; }
-.panel-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:.6rem; font-size:.95rem; font-weight:600; }
-.panel-header-actions { display:flex; gap:.25rem; }
-.btn-icon { padding:.2rem .3rem; border:0; border-radius:3px; background:transparent; color:#666; cursor:pointer; font-size:.8rem; }
-.btn-icon:hover { color:#333; background:#e8e8e8; }
-.node-list { max-height:28vh; overflow-y:auto; }
-.panel-actions { display:flex; flex-direction:column; gap:.4rem; margin-top:.6rem; }
-.shape-icons { display:flex; gap:.3rem; margin-bottom:.4rem; }
-.shape-btn { display:flex; align-items:center; justify-content:center; width:2.2rem; height:2.2rem; padding:.35rem; border:1px solid #d0d0d0; border-radius:6px; background:#fff; color:#666; cursor:pointer; }
-.shape-btn:hover:not(:disabled) { background:#e8e8e8; color:#333; border-color:#aaa; }
-.shape-btn:disabled { opacity:.35; cursor:not-allowed; }
-.shape-svg { width:1.2rem; height:1.2rem; }
-</style>

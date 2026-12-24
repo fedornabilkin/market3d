@@ -137,7 +137,8 @@ function vecLabel(name: 'position' | 'rotation' | 'scale'): string {
       input.input.is-small(
         type="text"
         :value="feature.name ?? ''"
-        :placeholder="feature.type"
+        placeholder="Название детали"
+        aria-label="Имя детали"
         @change="emit('update:name', $event.target.value || undefined)"
       )
 
@@ -149,6 +150,7 @@ function vecLabel(name: 'position' | 'rotation' | 'scale'): string {
     )
       input.chip.chip--color(
         type="color"
+        aria-label="Цвет детали"
         :value="colorChipValue"
         @click="setSolid"
         @change="setField('color', $event.target.value, 'color')"
@@ -177,6 +179,7 @@ function vecLabel(name: 'position' | 'rotation' | 'scale'): string {
               input.input.is-small(
                 type="number"
                 step="0.5"
+                :aria-label="vecLabel(vecName) + ' ' + ['X', 'Y', 'Z'][i]"
                 :value="vecValue(vecName, i)"
                 @change="setVecComponent(vecName, i, $event.target.value)"
               )
@@ -186,13 +189,14 @@ function vecLabel(name: 'position' | 'rotation' | 'scale'): string {
     :key="name"
   )
     .field
-      label.label.is-small {{ field.label }}
+      label.label.is-small(v-if="field.kind !== 'boolean'") {{ field.label }}
 
       .control(v-if="field.kind === 'number' || field.kind === 'integer'")
         .field.has-addons
           .control.is-expanded
             input.input.is-small(
               type="number"
+              :aria-label="field.label"
               :min="field.min"
               :max="field.max"
               :step="field.kind === 'integer' ? 1 : (field.step ?? 0.1)"
@@ -240,7 +244,7 @@ function vecLabel(name: 'position' | 'rotation' | 'scale'): string {
             ) {{ opt.label }}
 
   .feature-params-form__empty(v-if="fieldEntries().length === 0 && !isTransform")
-    em.has-text-grey.is-size-7 Параметры отсутствуют
+    em.is-size-7 Параметры отсутствуют
 </template>
 
 <style scoped>
@@ -270,8 +274,8 @@ function vecLabel(name: 'position' | 'rotation' | 'scale'): string {
 .feature-params-form input[type="color"] {
   width: 36px;
   height: 28px;
-  border: 1px solid #dbdbdb;
-  border-radius: 3px;
+  border: 1px solid var(--line);
+  border-radius: calc(var(--edge) * .55);
   padding: 0;
   background: transparent;
   cursor: pointer;
@@ -283,11 +287,11 @@ function vecLabel(name: 'position' | 'rotation' | 'scale'): string {
   align-items: center;
 }
 .feature-params-form__chips .chip-wrap {
-  width: 32px;
-  height: 32px;
+  width: var(--tap);
+  height: var(--tap);
   padding: 2px;
   border: 2px solid transparent;
-  border-radius: 5px;
+  border-radius: var(--edge);
   cursor: pointer;
   box-sizing: border-box;
   flex: 0 0 auto;
@@ -296,18 +300,18 @@ function vecLabel(name: 'position' | 'rotation' | 'scale'): string {
   justify-content: center;
 }
 .feature-params-form__chips .chip-wrap--active {
-  border-color: #4a7cff;
-  background: rgba(74, 124, 255, 0.12);
+  border-color: var(--accent);
+  background: var(--tint);
 }
 .feature-params-form__chips .chip-wrap:focus-visible {
   outline: none;
-  border-color: #4a7cff;
+  border-color: var(--accent);
 }
 .feature-params-form__chips .chip {
   width: 100%;
   height: 100%;
-  border: 1px solid #dbdbdb;
-  border-radius: 3px;
+  border: 1px solid var(--line);
+  border-radius: calc(var(--edge) * .55);
   padding: 0;
   box-sizing: border-box;
   cursor: pointer;

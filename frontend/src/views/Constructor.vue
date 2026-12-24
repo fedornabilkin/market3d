@@ -1,7 +1,12 @@
 <template lang="pug">
-.constructor-page(:class="{ 'is-resizing-sidebar': sidebarResizing }")
-  ConstructorTour
-  .constructor-sidebar(:style="{ width: `${sidebarWidth}px` }")
+.constructor-page(:style="{ '--sidebar': sidebarWidth + 'px' }" :class="{ 'is-resizing-sidebar': sidebarResizing }")
+  ConstructorTour(@show-settings="showSettings = $event")
+  .constructor-sidebar(:class="{ 'show-settings': showSettings }")
+    .sidebar-controls
+      .panel-switch
+        button(:aria-pressed="!showSettings" @click="showSettings = false") Сцена
+        button(:aria-pressed="showSettings" @click="showSettings = true") Свойства
+      DesignPicker(:design="design" @select-design="selectDesign")
     ConstructorNodesPanel(
       :scene-count="SCENE_COUNT"
       :active-scene-index="activeSceneIndex"
@@ -42,7 +47,6 @@
     :aria-valuemin="SIDEBAR_MIN_WIDTH"
     :aria-valuemax="sidebarMaximumWidth"
     :aria-valuenow="sidebarWidth"
-    :style="{ left: `${sidebarWidth}px` }"
     tabindex="0"
     @pointerdown="startSidebarResize"
     @pointermove="moveSidebarResize"
@@ -53,6 +57,33 @@
   )
 
   .constructor-canvas-wrap
+    .workspace-tools
+      ConstructorActionToolbar(
+        :selected-count="selectedFeatureIds.length"
+        :can-merge="canMerge"
+        :can-ungroup="canUngroup"
+        :can-undo="canUndo"
+        :can-redo="canRedo"
+        :can-delete="canDeleteSelected"
+        :has-scene-objects="hasSceneObjects"
+        :mirror-active="mirrorModeActive"
+        :cruise-active="cruiseModeActive"
+        :alignment-active="alignmentModeActive"
+        :chamfer-active="chamferModeActive"
+        :generator-active="generatorModeActive"
+        @merge="mergeSelected"
+        @ungroup="ungroupSelected"
+        @undo="undo"
+        @redo="redo"
+        @duplicate="(e) => duplicateSelected(e.shiftKey)"
+        @mirror="toggleMirrorMode"
+        @cruise="toggleCruiseMode"
+        @alignment="toggleAlignmentMode"
+        @chamfer="toggleChamferMode"
+        @generator="toggleGeneratorMode"
+        @delete="deleteSelected"
+      )
+      SceneToolbar(:debug="showDebugPanel" :checklist="showTestChecklist" @export="showExportModal = true" @import="importStlFromFile" @debug="toggleDebugPanel" @checklist="toggleTestChecklist")
     div(ref="containerRef" class="canvas-container")
     SnapToolbar(
       :steps="viewport.snapValues" :model-value="snapStep" :show-grid="sceneSettings.showGrid"
@@ -65,33 +96,7 @@
       @size="viewport.setGridSize"
       @background="viewport.setBackground"
     )
-    ConstructorActionToolbar(
-      :selected-count="selectedFeatureIds.length"
-      :can-merge="canMerge"
-      :can-ungroup="canUngroup"
-      :can-undo="canUndo"
-      :can-redo="canRedo"
-      :can-delete="canDeleteSelected"
-      :has-scene-objects="hasSceneObjects"
-      :mirror-active="mirrorModeActive"
-      :cruise-active="cruiseModeActive"
-      :alignment-active="alignmentModeActive"
-      :chamfer-active="chamferModeActive"
-      :generator-active="generatorModeActive"
-      @merge="mergeSelected"
-      @ungroup="ungroupSelected"
-      @undo="undo"
-      @redo="redo"
-      @duplicate="(e) => duplicateSelected(e.shiftKey)"
-      @mirror="toggleMirrorMode"
-      @cruise="toggleCruiseMode"
-      @alignment="toggleAlignmentMode"
-      @chamfer="toggleChamferMode"
-      @generator="toggleGeneratorMode"
-      @delete="deleteSelected"
-    )
     SceneLoadingIndicator(:visible="sceneLoading")
-    SceneToolbar(:debug="showDebugPanel" :checklist="showTestChecklist" @export="showExportModal = true" @import="importStlFromFile" @debug="toggleDebugPanel" @checklist="toggleTestChecklist")
 
   //- Export modal
   ExportSceneModal(
@@ -144,7 +149,11 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, onBeforeUnmount, nextTick } from 'vue';
+import { ElMessage } from 'element-plus';
+import DesignPicker from '@/components/template/DesignPicker.vue';
+import type { Ref } from 'vue';
+import type { GridPalette } from '@/v3d/constructor/services/GridService';
+import { ref, computed, inject, watch, onMounted, onBeforeUnmount, nextTick } from 'vue';
 import ConstructorTour from '@/components/constructor/ConstructorTour.vue';
 import ConstructorActionToolbar from '@/components/constructor/ConstructorActionToolbar.vue';
 import SnapToolbar from '@/components/constructor/SnapToolbar.vue';
@@ -196,11 +205,14 @@ import { useSeoHeadI18n } from '@/composables/useSeoHead';
 
 useSeoHeadI18n('seo.constructor');
 
+const { design, selectDesign } = inject<{ design: Ref<string>; selectDesign: (name: string) => void }>('designPicker')!;
+const palette = inject<Ref<GridPalette>>('bedPalette')!;
+const showSettings = ref(false);
 const SCENE_COUNT = 3;
 const SIDEBAR_MIN_WIDTH = 240;
 const SIDEBAR_MAX_WIDTH = 560;
-const SIDEBAR_INITIAL_WIDTH = 290;
-const CANVAS_MIN_WIDTH = 320;
+const SIDEBAR_INITIAL_WIDTH = 320;
+const CANVAS_MIN_WIDTH = 320 + 36; // include gutters and the divider
 /**
  * v2 — единственный рантайм-формат хранилища. Legacy v1-ключи мигрируются
  * один раз в `onMounted` через `migrateAllV1ToV2` и удаляются. После этого
@@ -269,6 +281,7 @@ function handleSidebarResizeKeydown(event: KeyboardEvent): void {
   else if (event.key === 'End') setSidebarWidth(sidebarMaximumWidth.value);
   else return;
   event.preventDefault();
+  event.stopPropagation();
 }
 /**
  * Selection — primary state в FeatureId. ModelNode-tree пересобирается на
@@ -355,6 +368,7 @@ const featureDocForUI = computed(() => {
 /** Клик в FeatureTree → выделение по featureId (shift = multi-select). */
 function onSelectFeatureFromTree(payload: { id: string; shiftKey: boolean }): void {
   onSelectFeature(payload.id, payload.shiftKey);
+  showSettings.value = !!selectedFeatureId.value;
 }
 
 /**
@@ -438,6 +452,15 @@ const setGeneratorType = constructorModes.setGeneratorType;
 const viewport = new ConstructorViewportController(() => sceneService);
 const snapStep = viewport.snapStep;
 const sceneSettings = viewport.settings;
+watch(palette, (next, previous) => {
+  // Keep the user's custom background when switching site themes.
+  if (!previous || sceneSettings.background === previous.background) viewport.setBackground(next.background);
+  sceneService?.setGridPalette(next);
+}, { immediate: true });
+
+watch([selectedFeatureId, generatorModeActive, chamferModeActive], ([id, generator, chamfer]) => {
+  showSettings.value = !!(id || generator || chamfer);
+});
 
 // ─── Debug panel ─────────────────────────────────────────────────────────
 
@@ -561,10 +584,13 @@ async function loadSceneFromFile() {
     startSceneLoading();
     await nextTick();
     const before = featureHistory.capture();
-    await constructorScenes.loadDocument(document);
-    featureHistory.push(before, featureHistory.capture());
+    if (await constructorScenes.importDocument(document)) {
+      featureHistory.push(before, featureHistory.capture());
+      _saveToLocalStorage();
+    }
   } catch (error) {
     console.warn('[Constructor] Failed to load scene from file:', error);
+    ElMessage.error('Не удалось открыть сцену. Проверьте файл и его формат.');
   } finally {
     if (sceneLoading.value) finishSceneLoading();
   }
@@ -827,6 +853,8 @@ onMounted(() => {
     viewport.snapshot(),
   );
 
+  sceneService.setGridPalette(palette.value);
+  treeVersion.value++;
   sceneService.setSelection(selectedFeatureIds.value, selectedFeatureId.value);
 
   sceneController.wireModes({
@@ -863,84 +891,4 @@ onBeforeUnmount(() => {
 });
 </script>
 
-<style scoped>
-.constructor-page {
-  position: relative;
-  flex: 1;
-  width: 100%;
-  background: #f5f5f5;
-  color: #333;
-}
-
-/* ─── Sidebar ─────────────────────────────────────────────────── */
-.constructor-sidebar {
-  position: absolute;
-  top: 0;
-  left: 0;
-  bottom: 0;
-  min-width: 240px;
-  max-width: 560px;
-  z-index: 5;
-  background: rgba(255, 255, 255, 0.97);
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  border-right: 1px solid #d0d0d0;
-}
-
-.constructor-sidebar-resizer {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 8px;
-  cursor: col-resize;
-  touch-action: none;
-  z-index: 6;
-}
-
-.constructor-sidebar-resizer::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  bottom: 0;
-  width: 2px;
-  background: transparent;
-  transition: background-color 120ms ease;
-}
-
-.constructor-sidebar-resizer:hover::after,
-.constructor-sidebar-resizer:focus-visible::after,
-.is-resizing-sidebar .constructor-sidebar-resizer::after {
-  background: #409eff;
-}
-
-.constructor-sidebar-resizer:focus-visible {
-  outline: none;
-}
-
-.is-resizing-sidebar,
-.is-resizing-sidebar * {
-  cursor: col-resize !important;
-  user-select: none !important;
-}
-
-/* ─── Canvas ──────────────────────────────────────────────────── */
-.constructor-canvas-wrap {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-}
-.canvas-container {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  width: 100%;
-  height: 100%;
-}
-
-</style>
+<style src="../assets/constructor.css"></style>

@@ -1,12 +1,19 @@
 import * as THREE from 'three';
 
+export type GridPalette = {
+  background: string;
+  grid: string;
+  ruler: string;
+  minor: number;
+  major: number;
+};
+
 /**
  * Manages the millimeter grid displayed on the scene floor.
  * Extracted from ConstructorSceneService to keep it focused.
  */
 export class GridService {
   private mmGridGroup: THREE.Group | null = null;
-  private mmGridLabelTexture: THREE.Texture | null = null;
   private mmGridLabelSprite: THREE.Sprite | null = null;
 
   /** Dashed-rectangle + filled-area projection of the selected object onto the Z=0 plane. */
@@ -16,6 +23,7 @@ export class GridService {
   private shadowPool: THREE.Mesh[] = [];
   private activeShadowCount = 0;
 
+  private palette?: GridPalette;
   private gridVisible = true;
   private gridWidthMm = 200;
   private gridLengthMm = 200;
@@ -27,6 +35,11 @@ export class GridService {
     if (this.mmGridGroup) {
       this.mmGridGroup.visible = this.gridVisible;
     }
+  }
+
+  setPalette(palette: GridPalette): void {
+    this.palette = palette;
+    this.create();
   }
 
   setSize(widthMm: number, lengthMm: number): void {
@@ -45,8 +58,11 @@ export class GridService {
     const positions: number[] = [];
     const colors: number[] = [];
 
-    const baseColor = new THREE.Color(0xbfe8e8); // #00a5a4 lightened 75%
-    const boldColor = new THREE.Color(0x80d2d2); // #00a5a4 lightened 50%
+    const palette = this.palette;
+    const blend = (weight: number) => new THREE.Color(palette?.background)
+      .lerp(new THREE.Color(palette?.grid), weight);
+    const baseColor = palette ? blend(palette.minor) : new THREE.Color(0xbfe8e8);
+    const boldColor = palette ? blend(palette.major) : new THREE.Color(0x80d2d2);
 
     // Z-up: сетка в XY-плоскости (Z=0).
     // Линии вдоль оси Y (varying X).
@@ -84,7 +100,7 @@ export class GridService {
     const ctx = canvas.getContext('2d');
     if (ctx) {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-      ctx.fillStyle = '#888888';
+      ctx.fillStyle = palette?.ruler ?? '#888888';
       ctx.font = '40px sans-serif';
       ctx.textAlign = 'right';
       ctx.textBaseline = 'bottom';
@@ -92,7 +108,6 @@ export class GridService {
     }
 
     const texture = new THREE.CanvasTexture(canvas);
-    this.mmGridLabelTexture = texture;
     const spriteMaterial = new THREE.SpriteMaterial({ map: texture, depthTest: true });
     const sprite = new THREE.Sprite(spriteMaterial);
     // Лейбл «мм» — в дальнем углу плиты (Z=0, поднят на 0.01 чтобы не клипилось).
@@ -181,7 +196,8 @@ export class GridService {
     ctx.font = 'bold 80px Arial';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    ctx.fillStyle = '#aaaaaa';
+    ctx.fillStyle = this.palette?.ruler ?? '#aaaaaa';
+    ctx.globalAlpha = 0.32;
     ctx.fillText(text, 8, 64);
     const texture = new THREE.CanvasTexture(canvas);
     const mat = new THREE.MeshBasicMaterial({
@@ -369,18 +385,19 @@ export class GridService {
     if (this.mmGridGroup) {
       this.scene.remove(this.mmGridGroup);
       this.mmGridGroup.traverse((obj) => {
-        if (obj instanceof THREE.LineSegments) {
-          obj.geometry?.dispose();
-          const mat = obj.material as THREE.Material | THREE.Material[] | undefined;
-          if (Array.isArray(mat)) mat.forEach((m) => m.dispose());
-          else mat?.dispose();
+        if (obj instanceof THREE.Sprite) {
+          obj.material.map?.dispose();
+          obj.material.dispose();
+        } else if (obj instanceof THREE.Mesh || obj instanceof THREE.Line) {
+          obj.geometry.dispose();
+          const materials = Array.isArray(obj.material) ? obj.material : [obj.material];
+          for (const mat of materials) {
+            mat.map?.dispose();
+            mat.dispose();
+          }
         }
       });
       this.mmGridGroup = null;
-    }
-    if (this.mmGridLabelTexture) {
-      this.mmGridLabelTexture.dispose();
-      this.mmGridLabelTexture = null;
     }
     this.mmGridLabelSprite = null;
   }

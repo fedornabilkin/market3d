@@ -1,4 +1,3 @@
-import type * as THREE from 'three';
 import { FeatureDocument } from '../FeatureDocument';
 import type { FeatureDocumentJSON } from '../types';
 
@@ -57,6 +56,8 @@ async function resolveImportedGeometries(json: FeatureDocumentJSON): Promise<voi
     import('../../services/BinaryStorage'),
     import('three/examples/jsm/loaders/STLLoader.js'),
   ]);
+  // IndexedDB holds the original STL bytes, not the centered mesh displayed
+  // on import. Apply the same local origin before bottom anchoring each time.
   const loader = new STLLoader();
 
   for (const f of importedFeatures) {
@@ -66,7 +67,7 @@ async function resolveImportedGeometries(json: FeatureDocumentJSON): Promise<voi
     if (typeof params.binaryRef === 'string') {
       const buf = await BinaryStorage.get(params.binaryRef);
       if (buf) {
-        params.geometry = loader.parse(buf) as THREE.BufferGeometry;
+        params.geometry = loader.parse(buf).center();
         continue;
       }
       // binaryRef есть, но в IDB пусто (удалили или другая база) — пробуем
@@ -75,7 +76,7 @@ async function resolveImportedGeometries(json: FeatureDocumentJSON): Promise<voi
 
     if (typeof params.stlBase64 === 'string' && params.stlBase64.length > 0) {
       const buf = base64ToArrayBuffer(params.stlBase64);
-      params.geometry = loader.parse(buf) as THREE.BufferGeometry;
+      params.geometry = loader.parse(buf).center();
     }
   }
 }

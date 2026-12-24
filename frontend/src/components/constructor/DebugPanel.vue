@@ -146,14 +146,14 @@ defineEmits<{
   right: 0;
   bottom: 0;
   z-index: 15;
-  width: 360px;
+  width: min(360px,100%);
   display: flex;
   flex-direction: column;
-  background: rgba(255, 255, 255, 0.97);
-  border-left: 1px solid #d0d0d0;
+  background: var(--paper);
+  border-left: 1px solid var(--line);
   font-family: ui-monospace, Menlo, Consolas, monospace;
   font-size: 0.72rem;
-  color: #333;
+  color: var(--ink);
   box-shadow: -2px 0 10px rgba(0, 0, 0, 0.08);
 }
 .debug-header {
@@ -162,9 +162,9 @@ defineEmits<{
   align-items: center;
   padding: 0.45rem 0.6rem;
   font-weight: 700;
-  border-bottom: 1px solid #e0e0e0;
+  border-bottom: 1px solid var(--line);
   font-size: 0.85rem;
-  background: #fafafa;
+  background: var(--soft);
   flex: 0 0 auto;
 }
 .debug-actions {
@@ -177,17 +177,17 @@ defineEmits<{
   border: 1px solid transparent;
   cursor: pointer;
   font-size: 0.95rem;
-  color: #666;
+  color: var(--muted);
   line-height: 1;
   padding: 0.15rem 0.4rem;
-  border-radius: 3px;
+  border-radius: calc(var(--edge) * .55);
   font-family: inherit;
 }
 .debug-action:hover,
 .debug-close:hover {
-  color: #111;
-  background: #ececec;
-  border-color: #ccc;
+  color: var(--ink);
+  background: var(--line);
+  border-color: var(--line);
 }
 .debug-body {
   padding: 0.5rem 0.6rem 0.6rem;
@@ -197,7 +197,7 @@ defineEmits<{
 .debug-section {
   margin-bottom: 0.6rem;
   padding-bottom: 0.35rem;
-  border-bottom: 1px dashed #ececec;
+  border-bottom: 1px dashed var(--line);
 }
 .debug-section:last-child { border-bottom: none; }
 .debug-section--logs {
@@ -206,14 +206,14 @@ defineEmits<{
 }
 .debug-title {
   font-weight: 700;
-  color: #555;
+  color: var(--muted);
   margin-bottom: 0.2rem;
   text-transform: uppercase;
   font-size: 0.66rem;
   letter-spacing: 0.04em;
 }
 .debug-value {
-  color: #222;
+  color: var(--ink);
   word-break: break-word;
   line-height: 1.5;
 }
@@ -226,7 +226,7 @@ defineEmits<{
   display: flex;
   gap: 0.3rem;
   padding: 0.15rem 0;
-  border-bottom: 1px dotted #f0f0f0;
+  border-bottom: 1px dotted var(--line);
   white-space: pre-wrap;
   word-break: break-word;
   line-height: 1.35;
@@ -234,7 +234,7 @@ defineEmits<{
 }
 .debug-log-time {
   flex: 0 0 auto;
-  color: #999;
+  color: var(--muted);
 }
 .debug-log-level {
   flex: 0 0 auto;
@@ -242,11 +242,11 @@ defineEmits<{
 }
 .debug-log--warn .debug-log-level { color: #b78103; }
 .debug-log--warn { background: rgba(255, 217, 102, 0.08); }
-.debug-log--error .debug-log-level { color: #b3261e; }
+.debug-log--error .debug-log-level { color: var(--danger-ink); }
 .debug-log--error { background: rgba(255, 100, 100, 0.08); }
-.debug-log--info .debug-log-level { color: #1565c0; }
+.debug-log--info .debug-log-level { color: var(--accent); }
 .debug-log-msg {
   flex: 1 1 auto;
-  color: #333;
+  color: var(--ink);
 }
 </style>

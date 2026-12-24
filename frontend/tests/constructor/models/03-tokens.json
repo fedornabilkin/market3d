@@ -1,0 +1,129 @@
+{
+  "version": 2,
+  "features": [
+    {
+      "id": "prism3",
+      "type": "cylinder",
+      "name": "Цилиндр",
+      "params": {
+        "radiusBottom": 20,
+        "radiusTop": 20,
+        "height": 8,
+        "segments": 3
+      }
+    },
+    {
+      "id": "triangle",
+      "type": "transform",
+      "name": "Треугольник",
+      "params": {
+        "position": [
+          60,
+          100,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "color": "#e94f75"
+      },
+      "inputs": [
+        "prism3"
+      ]
+    },
+    {
+      "id": "cube",
+      "type": "box",
+      "name": "Брусок",
+      "params": {
+        "width": 24,
+        "depth": 24,
+        "height": 8
+      }
+    },
+    {
+      "id": "square",
+      "type": "transform",
+      "name": "Ромб",
+      "params": {
+        "position": [
+          100,
+          100,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0.7853981633974483
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "color": "#6452c4"
+      },
+      "inputs": [
+        "cube"
+      ]
+    },
+    {
+      "id": "prism6",
+      "type": "cylinder",
+      "name": "Цилиндр",
+      "params": {
+        "radiusBottom": 20,
+        "radiusTop": 20,
+        "height": 8,
+        "segments": 6
+      }
+    },
+    {
+      "id": "hexagon",
+      "type": "transform",
+      "name": "Шестиугольник",
+      "params": {
+        "position": [
+          140,
+          100,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          0.8,
+          0.8,
+          1
+        ],
+        "color": "#109985"
+      },
+      "inputs": [
+        "prism6"
+      ]
+    },
+    {
+      "id": "root",
+      "type": "group",
+      "name": "Игровые фишки",
+      "params": {},
+      "inputs": [
+        "triangle",
+        "square",
+        "hexagon"
+      ]
+    }
+  ],
+  "rootIds": [
+    "root"
+  ]
+}

@@ -1,0 +1,283 @@
+{
+  "version": 2,
+  "features": [
+    {
+      "id": "disc",
+      "type": "cylinder",
+      "name": "Цилиндр",
+      "params": {
+        "radiusBottom": 18,
+        "radiusTop": 18,
+        "height": 6,
+        "segments": 48
+      }
+    },
+    {
+      "id": "foot",
+      "type": "transform",
+      "name": "Основание",
+      "params": {
+        "position": [
+          100,
+          100,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "inputs": [
+        "disc"
+      ]
+    },
+    {
+      "id": "taper",
+      "type": "cylinder",
+      "name": "Цилиндр",
+      "params": {
+        "radiusBottom": 14,
+        "radiusTop": 11,
+        "height": 30,
+        "segments": 48
+      }
+    },
+    {
+      "id": "tower",
+      "type": "transform",
+      "name": "Башня",
+      "params": {
+        "position": [
+          100,
+          100,
+          5
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "inputs": [
+        "taper"
+      ]
+    },
+    {
+      "id": "rim",
+      "type": "cylinder",
+      "name": "Цилиндр",
+      "params": {
+        "radiusBottom": 15,
+        "radiusTop": 15,
+        "height": 6,
+        "segments": 48
+      }
+    },
+    {
+      "id": "crown",
+      "type": "transform",
+      "name": "Корона",
+      "params": {
+        "position": [
+          100,
+          100,
+          34
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "inputs": [
+        "rim"
+      ]
+    },
+    {
+      "id": "block1",
+      "type": "box",
+      "name": "Брусок",
+      "params": {
+        "width": 7,
+        "depth": 7,
+        "height": 9
+      }
+    },
+    {
+      "id": "tooth1",
+      "type": "transform",
+      "name": "Зубец 1",
+      "params": {
+        "position": [
+          100,
+          110,
+          39
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "inputs": [
+        "block1"
+      ]
+    },
+    {
+      "id": "block2",
+      "type": "box",
+      "name": "Брусок",
+      "params": {
+        "width": 7,
+        "depth": 7,
+        "height": 9
+      }
+    },
+    {
+      "id": "tooth2",
+      "type": "transform",
+      "name": "Зубец 2",
+      "params": {
+        "position": [
+          110,
+          100,
+          39
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "inputs": [
+        "block2"
+      ]
+    },
+    {
+      "id": "block3",
+      "type": "box",
+      "name": "Брусок",
+      "params": {
+        "width": 7,
+        "depth": 7,
+        "height": 9
+      }
+    },
+    {
+      "id": "tooth3",
+      "type": "transform",
+      "name": "Зубец 3",
+      "params": {
+        "position": [
+          100,
+          90,
+          39
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "inputs": [
+        "block3"
+      ]
+    },
+    {
+      "id": "block4",
+      "type": "box",
+      "name": "Брусок",
+      "params": {
+        "width": 7,
+        "depth": 7,
+        "height": 9
+      }
+    },
+    {
+      "id": "tooth4",
+      "type": "transform",
+      "name": "Зубец 4",
+      "params": {
+        "position": [
+          90,
+          100,
+          39
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "inputs": [
+        "block4"
+      ]
+    },
+    {
+      "id": "union",
+      "type": "boolean",
+      "name": "Ладья",
+      "params": {
+        "operation": "union",
+        "color": "#e57338"
+      },
+      "inputs": [
+        "foot",
+        "tower",
+        "crown",
+        "tooth1",
+        "tooth2",
+        "tooth3",
+        "tooth4"
+      ]
+    },
+    {
+      "id": "root",
+      "type": "group",
+      "name": "Шахматная ладья",
+      "params": {},
+      "inputs": [
+        "union"
+      ]
+    }
+  ],
+  "rootIds": [
+    "root"
+  ]
+}

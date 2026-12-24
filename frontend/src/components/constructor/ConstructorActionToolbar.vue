@@ -1,6 +1,6 @@
 <template lang="pug">
 .action-toolbar
-  span.selection-counter(v-if="selectedCount")
+  span.selection-counter(v-if="selectedCount" title="Выбрано")
     i.fas.fa-mouse-pointer
     |  {{ selectedCount }}
   .toolbar-separator(v-if="selectedCount")
@@ -40,11 +40,3 @@ defineProps<{
 }>();
 defineEmits<{ merge: []; ungroup: []; undo: []; redo: []; duplicate: [event: MouseEvent]; mirror: []; cruise: []; alignment: []; chamfer: []; generator: []; delete: [] }>();
 </script>
-
-<style scoped>
-.action-toolbar { position:absolute; top:.6rem; left:50%; transform:translateX(-50%); z-index:10; display:flex; align-items:center; gap:.2rem; background:rgba(255,255,255,.9); border:1px solid #d0d0d0; border-radius:6px; padding:.25rem .35rem; }
-.btn-icon { font-size:.85rem; padding:.25rem .4rem; border:0; background:transparent; cursor:pointer; }
-.btn-icon:disabled { opacity:.35; pointer-events:none; } .btn-icon.is-active-tool { background:#3273dc; color:#fff; border-radius:4px; } .btn-delete { color:#e74c3c; }
-.toolbar-separator { width:1px; height:1.2rem; background:#d0d0d0; margin:0 .15rem; }
-.selection-counter { display:inline-flex; align-items:center; gap:.3rem; font-size:.75rem; font-weight:600; color:#00a5a4; padding:0 .4rem; min-width:1.4rem; height:1.6rem; border-radius:.3rem; background:rgba(0,165,164,.1); }
-</style>

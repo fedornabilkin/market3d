@@ -49,6 +49,12 @@ const TYPE_BADGE: Record<string, string> = {
   group: '☐',
 };
 
+const TYPE_LABEL: Record<string, string> = {
+  box: 'Куб', sphere: 'Сфера', cylinder: 'Цилиндр', cone: 'Конус', torus: 'Тор',
+  ring: 'Кольцо', plane: 'Плоскость', thread: 'Резьба', knurl: 'Насечки',
+  imported: 'Модель STL', transform: 'Положение', boolean: 'Операция', group: 'Группа',
+};
+
 function badge(type: string): string {
   return TYPE_BADGE[type] ?? '?';
 }
@@ -73,12 +79,13 @@ const tree = computed<FeatureNodeView[]>(() => {
       const child = visit(childId);
       if (child) children.push(child);
     }
-    const baseLabel = f.name?.trim() || `${f.type}`;
+    const baseLabel = f.name === 'Scene' && doc.rootIds.includes(id)
+      ? 'Сцена' : f.name?.trim() || TYPE_LABEL[f.type] || f.type;
     // Для Transform-обёртки показываем имя инкапсулированного входа в скобках,
     // если оно есть — иначе UI выглядит безымянным.
     let innerLabel: string | null = null;
-    if (f.type === 'transform' && children.length === 1) {
-      innerLabel = children[0].label !== children[0].type ? children[0].label : null;
+    if (f.type === 'transform' && children.length === 1 && !f.name) {
+      innerLabel = children[0].label;
     }
     const params = f.params as Record<string, unknown> | undefined;
     const colorRaw = params && typeof params.color === 'string' ? params.color : null;
@@ -104,15 +111,15 @@ const tree = computed<FeatureNodeView[]>(() => {
 
 const totalCount = computed(() => {
   if (!props.doc) return 0;
-  return [...props.doc.graph.values()].length;
+  return props.doc.graph.collectDependencies(props.doc.rootIds).size;
 });
 </script>
 
 <template lang="pug">
 .feature-tree
-  .feature-tree-empty(v-if="!doc || tree.length === 0") (нет данных)
+  .feature-tree-empty(v-if="!tree.length || (tree.length === 1 && tree[0].type === 'group' && !tree[0].children.length)") Добавьте фигуру или откройте файл.
   template(v-else)
-    .feature-tree-meta {{ totalCount }} features
+    .feature-tree-meta Элементов в дереве {{ totalCount }}
     FeatureTreeNode(
       v-for="root in tree"
       :key="root.id"
@@ -126,22 +133,21 @@ const totalCount = computed(() => {
 
 <style scoped>
 .feature-tree {
-  font-family: ui-monospace, Menlo, Consolas, monospace;
-  font-size: 0.74rem;
-  color: #333;
+  font-size: 0.82rem;
+  color: var(--ink);
   line-height: 1.5;
 }
 .feature-tree-empty {
-  color: #999;
+  color: var(--muted);
   padding: 0.4rem 0.6rem;
 }
 .feature-tree-meta {
-  color: #888;
+  color: var(--muted);
   font-size: 0.66rem;
   text-transform: uppercase;
   letter-spacing: 0.04em;
   padding: 0.2rem 0.6rem 0.35rem;
-  border-bottom: 1px dashed #ececec;
+  border-bottom: 1px dashed var(--line);
   margin-bottom: 0.25rem;
 }
 </style>

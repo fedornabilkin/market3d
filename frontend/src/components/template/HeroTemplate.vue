@@ -18,6 +18,8 @@ function selectDesign(value) {
   saveDesign(value);
 }
 
+provide('designPicker', { design, selectDesign });
+
 const isConstructor = () => route.name === 'Constructor';
 </script>
 
@@ -49,6 +51,11 @@ const isConstructor = () => route.name === 'Constructor';
 }
 
 /* Constructor: body fills all remaining space, no padding */
+.app-layout.is-constructor {
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+}
 .app-layout.is-constructor .app-body {
   padding: 0;
   min-height: 0;

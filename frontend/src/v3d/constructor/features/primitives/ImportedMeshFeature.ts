@@ -29,13 +29,13 @@ export class ImportedMeshFeature extends LeafFeature<ImportedMeshFeatureParams> 
 
   /**
    * Сериализация: исключаем поле geometry (сырой BufferGeometry не
-   * сериализуем) и stlBase64 (в новом формате уезжает в IndexedDB).
+   * сериализуем). Без IndexedDB сохраняем единственную копию STL в base64.
    */
   override toJSON() {
     const json = super.toJSON();
     const params = json.params as Record<string, unknown>;
     delete params.geometry;
-    delete params.stlBase64;
+    if (params.binaryRef) delete params.stlBase64;
     return json;
   }
 }

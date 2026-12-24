@@ -1,6 +1,7 @@
 <script setup>
 import ShareButtons from './ShareButtons.vue';
-import { designs, discussionUrl } from './design';
+import DesignPicker from './DesignPicker.vue';
+import { discussionUrl } from './design';
 import LanguageSelector from "@/components/template/LanguageSelector.vue";
 import PaymentMethodsButton from "@/components/monetisation/PaymentMethodsButton.vue";
 
@@ -22,15 +23,7 @@ footer.footer
         LanguageSelector
 
     .design-controls
-      .design-picker(role="group" :aria-label="$t('design.title')")
-        button(
-          v-for="name in designs" :key="name" type="button"
-          :aria-label="$t('design.' + name)" :title="$t('design.' + name)"
-          :aria-pressed="design === name" @click="$emit('select-design', name)"
-        )
-          span.swatch(:class="name" aria-hidden="true")
-            i.fas.fa-check(v-if="design === name")
-          span.design-name {{ $t('design.' + name) }}
+      DesignPicker(:design="design" @select-design="$emit('select-design', $event)")
       a.design-vote(:href="discussionUrl" target="_blank" rel="noopener noreferrer")
         i.fab.fa-telegram(aria-hidden="true")
         span {{ $t('design.vote') }}

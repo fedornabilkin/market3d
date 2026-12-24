@@ -15,14 +15,14 @@ el-tour(
   )
   el-tour-step(
     :target="targets.nodes"
-    title="Панель узлов"
-    description="Здесь отображается дерево узлов сцены. Добавляйте примитивы и управляйте ими."
+    title="Дерево сцены"
+    description="Добавляйте фигуры, выбирайте детали и сохраняйте сцену в файл."
     :placement="tp('right')"
   )
   el-tour-step(
     :target="targets.settings"
-    title="Панель настроек"
-    description="Здесь настраиваются свойства выбранного узла: размеры, положение, материалы."
+    title="Свойства детали"
+    description="Здесь можно изменить размеры, положение и цвет выбранной детали."
     :placement="tp('left')"
   )
   el-tour-step(
@@ -45,6 +45,7 @@ import { ref, watch } from 'vue';
 import { useTourStore } from '@/store/tour';
 import { useTourPlacement } from '@/service/useTourPlacement';
 
+const emit = defineEmits<{ 'show-settings': [value: boolean] }>();
 const STEPS = [
   'common.tourButton',
   'constructor.nodes',
@@ -73,10 +74,11 @@ const targets = {
 watch(() => tourStore.constructorOpen, (open) => {
   if (!open) return;
   current.value = tourStore.startStepFor(STEPS);
-  tourStore.markStepSeen(STEPS[current.value]);
+  change(current.value);
 });
 
 function change(index: number): void {
+  if (index === 1 || index === 2) emit('show-settings', index === 2);
   tourStore.markStepSeen(STEPS[index]);
 }
 

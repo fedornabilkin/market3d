@@ -171,6 +171,7 @@ export class ConstructorSceneService {
 
   // ─── Misc ──────────────────────────────────────────────────────────────────
   private animationId: number | null = null;
+  private resizeObserver: ResizeObserver | null = null;
   private resizeHandler: (() => void) | null = null;
   private containerEl: HTMLElement | null = null;
   private debugFrameCount = 0;
@@ -369,6 +370,10 @@ export class ConstructorSceneService {
     if (this.controls) this.controls.zoomSpeed = this.zoomSpeed;
   }
 
+  setGridPalette(palette: import('./services/GridService').GridPalette): void {
+    this.gridMode.setPalette(palette);
+  }
+
   setGridSize(widthMm: number, lengthMm: number): void {
     this.gridMode.setSize(widthMm, lengthMm);
   }
@@ -489,13 +494,21 @@ export class ConstructorSceneService {
       const w = this.containerEl.clientWidth || window.innerWidth;
       const h = this.containerEl.clientHeight || window.innerHeight;
       this.camera.aspect = w / h;
+      // The grid origin (and newly added primitives) must remain in frame on tall canvases.
+      this.camera.zoom = Math.min(1, this.camera.aspect / 1.24);
       this.camera.updateProjectionMatrix();
       this.renderer.setSize(w, h);
       this.modificationGizmo?.setContainerHeight(h);
       this.mirrorMode.setContainerHeight(h);
       this.alignmentMode.setContainerHeight(h);
     };
-    window.addEventListener('resize', this.resizeHandler);
+    this.resizeHandler();
+    if (typeof ResizeObserver !== 'undefined') {
+      this.resizeObserver = new ResizeObserver(this.resizeHandler);
+      this.resizeObserver.observe(containerEl);
+    } else {
+      window.addEventListener('resize', this.resizeHandler);
+    }
 
     this.animate();
   }
@@ -511,6 +524,8 @@ export class ConstructorSceneService {
     this.generatorMode.dispose();
     this.viewCube?.dispose();
 
+    this.resizeObserver?.disconnect();
+    this.resizeObserver = null;
     if (this.resizeHandler) {
       window.removeEventListener('resize', this.resizeHandler);
       this.resizeHandler = null;

@@ -1,0 +1,140 @@
+{
+  "version": 2,
+  "features": [
+    {
+      "id": "plate",
+      "type": "box",
+      "name": "Брусок",
+      "params": {
+        "width": 66,
+        "depth": 28,
+        "height": 6
+      }
+    },
+    {
+      "id": "base",
+      "type": "transform",
+      "name": "Основание",
+      "params": {
+        "position": [
+          100,
+          100,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "inputs": [
+        "plate"
+      ]
+    },
+    {
+      "id": "drill1",
+      "type": "cylinder",
+      "name": "Цилиндр",
+      "params": {
+        "radiusBottom": 4,
+        "radiusTop": 4,
+        "height": 10,
+        "segments": 32
+      }
+    },
+    {
+      "id": "hole1",
+      "type": "transform",
+      "name": "Сверло 1",
+      "params": {
+        "position": [
+          77,
+          100,
+          -2
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "isHole": true
+      },
+      "inputs": [
+        "drill1"
+      ]
+    },
+    {
+      "id": "drill2",
+      "type": "cylinder",
+      "name": "Цилиндр",
+      "params": {
+        "radiusBottom": 4,
+        "radiusTop": 4,
+        "height": 10,
+        "segments": 32
+      }
+    },
+    {
+      "id": "hole2",
+      "type": "transform",
+      "name": "Сверло 2",
+      "params": {
+        "position": [
+          123,
+          100,
+          -2
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "isHole": true
+      },
+      "inputs": [
+        "drill2"
+      ]
+    },
+    {
+      "id": "cut",
+      "type": "boolean",
+      "name": "Два отверстия Ø8",
+      "params": {
+        "operation": "subtract",
+        "color": "#326ed8"
+      },
+      "inputs": [
+        "base",
+        "hole1",
+        "hole2"
+      ]
+    },
+    {
+      "id": "root",
+      "type": "group",
+      "name": "Монтажная пластина",
+      "params": {},
+      "inputs": [
+        "cut"
+      ]
+    }
+  ],
+  "rootIds": [
+    "root"
+  ]
+}

@@ -17,7 +17,7 @@ export class FeatureSnapshotCommand extends Command {
   constructor(
     private readonly beforeJSON: FeatureDocumentJSON,
     private readonly afterJSON: FeatureDocumentJSON,
-    private readonly target: FeatureDocument,
+    private readonly target: FeatureDocument | (() => FeatureDocument | null),
   ) {
     super();
   }
@@ -33,8 +33,9 @@ export class FeatureSnapshotCommand extends Command {
   }
 
   private applyTarget(json: FeatureDocumentJSON): void {
-    if (this.target.tryRestoreMatchingGraphFromJSON(json)) return;
-    this.target.loadFromJSON(json);
+    const document = typeof this.target === 'function' ? this.target() : this.target;
+    if (!document || document.tryRestoreMatchingGraphFromJSON(json)) return;
+    document.loadFromJSON(json);
   }
 }
 

@@ -133,6 +133,40 @@ export async function unionPrintableParts(parts: readonly PrintablePart[], keych
   }
 }
 
+/** Use the original solid operands instead of welding a triangulated preview with T-junctions. */
+export function combineConstructorSolids(
+  module: ManifoldToplevel,
+  inputs: import('../constructor/features/csg/booleanCsg').BooleanInput[],
+  operation: import('../constructor/features/composite/BooleanFeature').BooleanOperation,
+): THREE.BufferGeometry {
+  const owned: KernelSolid[] = [];
+  function own(solid: KernelSolid) {
+    owned.push(solid);
+    const status = solid.status();
+    if (status !== 'NoError') throw new Error(status);
+    return solid;
+  }
+
+  try {
+    const solids: KernelSolid[] = [];
+    const holes: KernelSolid[] = [];
+    for (const input of inputs) {
+      const mesh = toKernelMesh(module, input.geometry, input.transform);
+      mesh.merge();
+      (input.isHole ? holes : solids).push(own(module.Manifold.ofMesh(mesh)));
+    }
+    if (!solids.length) throw new Error('В операции нет тела для печати.');
+    const { Manifold } = module;
+    let result = own(operation === 'union' ? Manifold.union(solids)
+      : operation === 'subtract' ? Manifold.difference(solids) : Manifold.intersection(solids));
+    if (holes.length) result = own(Manifold.difference([result, ...holes]));
+    if (result.isEmpty()) throw new Error('Пустой результат операции.');
+    return fromKernelMesh(own(result.asOriginal()).getMesh());
+  } finally {
+    owned.forEach(solid => solid.delete());
+  }
+}
+
 export interface MaterialVolume {
   color: string;
   positions: Float32Array;

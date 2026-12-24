@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { STLExporter } from 'three/examples/jsm/exporters/STLExporter.js';
 import { OBJExporter } from 'three/examples/jsm/exporters/OBJExporter.js';
+import { EvaluateVisitor } from './features/visitors/EvaluateVisitor';
 import type { FeatureDocument } from './features/FeatureDocument';
 import type { CompositeOutput, FeatureId, FeatureOutput, LeafOutput } from './features/types';
 
@@ -18,7 +19,7 @@ export class ModelExporter {
     onlySelected = false,
     onWarning?: ExportWarningCallback,
   ): Promise<void> {
-    const object = this.getExportObject(onlySelected);
+    const object = await this.getExportObjectAsync(onlySelected);
     if (!object) return;
     await this.exportPrintableSTL(object, filename, onWarning);
   }
@@ -26,8 +27,7 @@ export class ModelExporter {
   exportOBJ(filename = 'scene.obj', onlySelected = false): void {
     const object = this.getExportObject(onlySelected);
     if (!object) return;
-    const result = new OBJExporter().parse(object);
-    ModelExporter.downloadBlob(new Blob([result], { type: 'text/plain' }), filename);
+    this.downloadOBJ(object, filename);
   }
 
   async exportSTLAsync(
@@ -50,8 +50,33 @@ export class ModelExporter {
     const object = await this.getExportObjectAsync(onlySelected, onProgress);
     if (!object) return;
     await new Promise((r) => setTimeout(r, 0));
-    const result = new OBJExporter().parse(object);
-    ModelExporter.downloadBlob(new Blob([result], { type: 'text/plain' }), filename);
+    this.downloadOBJ(object, filename);
+  }
+
+  private downloadOBJ(object: THREE.Object3D, filename: string): void {
+    try {
+      // OBJ supports independent position, UV and normal indices. Three duplicates
+      // vertices at seams. Slicers use the position index to identify shared edges.
+      const indices = [0];
+      const unique = new Map<string, number>();
+      let count = 0;
+      const lines = new OBJExporter().parse(object).split('\n');
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        if (line.startsWith('o ')) unique.clear();
+        if (line.startsWith('v ')) {
+          const key = line.slice(2).split(' ').map(n => Math.round(Number(n) * 1e5)).join(',');
+          if (unique.has(key)) lines[i] = '';
+          else unique.set(key, ++count);
+          indices.push(unique.get(key)!);
+        } else if (line.startsWith('f ')) {
+          lines[i] = line.replace(/ (\d+)/g, (_, vertex) => ' ' + indices[Number(vertex)]);
+        }
+      }
+      ModelExporter.downloadBlob(new Blob([lines.join('\n')], { type: 'text/plain' }), filename);
+    } finally {
+      ModelExporter.disposeObject(object);
+    }
   }
 
   private getExportObject(onlySelected: boolean): THREE.Object3D | null {
@@ -66,7 +91,7 @@ export class ModelExporter {
     onlySelected: boolean,
     onProgress?: ExportProgressCallback,
   ): Promise<THREE.Object3D | null> {
-    const output = this.pickOutput(onlySelected);
+    const output = await this.printOutput(onlySelected);
     if (!output) return null;
     const total = ModelExporter.countOutputs(output);
     let done = 0;
@@ -79,6 +104,37 @@ export class ModelExporter {
     return object;
   }
 
+  // Re-evaluate only the exported graph. Preview CSG is fast, but its split
+  // triangles can leave open edges in STL/OBJ. Never replace live scene caches.
+  private async printOutput(onlySelected: boolean): Promise<FeatureOutput | null> {
+    const doc = this.getDocument();
+    const id = onlySelected ? this.getSelectedFeatureId() : doc?.rootIds.length === 1 ? doc.rootIds[0] : null;
+    const preview = this.pickOutput(onlySelected);
+    if (!doc || !id || !preview) return preview;
+    const dependencies = doc.graph.collectDependencies([id]);
+    const order = doc.graph.topologicalOrder(dependencies);
+    if (!order.some(key => doc.graph.get(key)?.type === 'boolean')) return preview;
+    try {
+      const { initManifoldKernel, combineConstructorSolids } = await import('../print/ManifoldKernel');
+      const kernel = await initManifoldKernel();
+      if (doc.getOutput(id) !== preview) return preview;
+      const resolved = new Map<FeatureId, FeatureOutput>();
+      const visitor = new EvaluateVisitor({ resolved }, (inputs, operation) =>
+        combineConstructorSolids(kernel, inputs, operation));
+      for (const key of order) {
+        const feature = doc.graph.get(key)!;
+        const output = feature.getInputs().length ? feature.accept(visitor) : doc.getOutput(key);
+        if (!output) return preview;
+        resolved.set(key, output);
+      }
+      return resolved.get(id) ?? preview;
+    } catch (error) {
+      // Preserve the existing export path and STL validation for open imports.
+      console.warn('[Export] Using preview geometry:', error);
+      return preview;
+    }
+  }
+
   private pickOutput(onlySelected: boolean): FeatureOutput | null {
     const doc = this.getDocument();
     if (!doc) return null;
@@ -87,8 +143,6 @@ export class ModelExporter {
       return id ? doc.getOutput(id) ?? null : null;
     }
     if (doc.rootIds.length === 1) return doc.getOutput(doc.rootIds[0]) ?? null;
-    const group = new THREE.Group();
-    void group;
     const rootOutputs = doc.rootIds
       .map((id) => doc.getOutput(id))
       .filter((output): output is FeatureOutput => !!output);
@@ -111,7 +165,7 @@ export class ModelExporter {
     const mesh = new THREE.Mesh(output.geometry.clone(), new THREE.MeshBasicMaterial());
     output.transform.decompose(mesh.position, mesh.quaternion, mesh.scale);
     if (output.bottomAnchorOffsetZ) mesh.position.z += output.bottomAnchorOffsetZ;
-    mesh.name = output.name ?? '';
+    mesh.name = output.name?.replace(/[\r\n]+/g, ' ') ?? '';
     onBuilt?.();
     return mesh;
   }

@@ -62,7 +62,7 @@
         label.label Размер (мм)
         input.input.is-small(type="number" :step="snapStep || 0.5" :min="snapStep || 0.1" v-model.number="chamferRadius")
   template(v-else)
-    .panel-header Настройки фичи
+    .panel-header Свойства
     .settings-content(v-if="feature")
       FeatureParamsForm(
         :feature="feature"
@@ -70,7 +70,7 @@
         @update:params="$emit('update:params', $event)"
         @update:name="$emit('update:name', $event)"
       )
-    .settings-placeholder(v-else) Выберите фичу в сцене или в дереве
+    .settings-placeholder(v-else) Выберите деталь на модели или в дереве сцены.
 </template>
 
 <script setup lang="ts">
@@ -92,17 +92,3 @@ defineEmits<{
   'update:name': [name: string | undefined];
 }>();
 </script>
-
-<style scoped>
-.constructor-panel { padding:.75rem; overflow:auto; }
-.constructor-panel--settings { flex:1; min-height:0; }
-.panel-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:.6rem; font-size:.95rem; font-weight:600; }
-.generator-tabs { display:flex; margin-bottom:.75rem; border:1px solid #d0d0d0; border-radius:6px; overflow:hidden; }
-.generator-tab { flex:1; padding:.4rem 0; border:0; background:#f5f5f5; color:#666; cursor:pointer; font-size:.82rem; font-weight:500; }
-.generator-tab:not(:last-child) { border-right:1px solid #d0d0d0; }
-.generator-tab:hover:not(.is-active) { background:#e8e8e8; color:#333; }
-.generator-tab.is-active { background:#4a7cff; color:#fff; font-weight:600; }
-.settings-content .field { margin-bottom:.65rem; }
-.settings-content .label { margin-bottom:.2rem; font-size:.82rem; }
-.settings-placeholder { padding:1rem .25rem; color:#999; font-size:.85rem; text-align:center; }
-</style>

@@ -45,7 +45,7 @@ import { booleanCsg, type BooleanInput } from '../csg/booleanCsg';
  * помечает фичу как failed.
  */
 export class EvaluateVisitor extends FeatureVisitor<FeatureOutput> {
-  constructor(private readonly ctx: EvaluateContext) {
+  constructor(private readonly ctx: EvaluateContext, private readonly combine = booleanCsg) {
     super();
   }
 
@@ -179,7 +179,7 @@ export class EvaluateVisitor extends FeatureVisitor<FeatureOutput> {
       throw new Error(`[Boolean ${f.id}] вход ${inputId} не разрешён`);
     }
 
-    const geom = booleanCsg(csgInputs, f.params.operation);
+    const geom = this.combine(csgInputs, f.params.operation);
     return {
       kind: 'leaf',
       geometry: geom,

@@ -1,4 +1,4 @@
-import * as THREE from 'three';
+import type * as THREE from 'three';
 import { STLLoader } from 'three/examples/jsm/loaders/STLLoader.js';
 import type { FeatureDocument } from '@/v3d/constructor/features/FeatureDocument';
 import type { FeatureDocumentJSON, FeatureId } from '@/v3d/constructor/features/types';
@@ -36,12 +36,7 @@ export class ConstructorFileService {
     const file = await this.pickFile('.stl');
     if (!file) return null;
     const buffer = await file.arrayBuffer();
-    const geometry = new STLLoader().parse(buffer);
-    geometry.computeBoundingBox();
-    const center = new THREE.Vector3();
-    geometry.boundingBox?.getCenter(center);
-    geometry.translate(-center.x, -center.y, -center.z);
-    geometry.computeBoundingBox();
+    const geometry = new STLLoader().parse(buffer).center();
 
     try {
       const { BinaryStorage } = await import('@/v3d/constructor/services/BinaryStorage');

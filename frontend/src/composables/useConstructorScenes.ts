@@ -41,6 +41,19 @@ export function useConstructorScenes(options: ConstructorScenesOptions) {
     return activateDocument(document);
   }
 
+  // File imports are autosaved. Validate before replacing the current scene,
+  // and do not place a slow import in a different slot after a tab switch.
+  async function importDocument(json: FeatureDocumentJSON): Promise<boolean> {
+    const index = activeIndex.value;
+    const document = await loadFeatureDocument(json);
+    if (activeIndex.value !== index) return false;
+    if (!document.rootIds.length || document.rootIds.some(id => !document.getOutput(id))
+      || [...document.graph.values()].some(feature => feature.error)) {
+      throw new Error('В файле нет корректной сцены.');
+    }
+    return activateDocument(document);
+  }
+
   async function loadActiveSlot(): Promise<boolean> {
     const saved = options.persistence.load(activeIndex.value);
     return saved ? loadDocument(saved) : false;
@@ -85,7 +98,7 @@ export function useConstructorScenes(options: ConstructorScenesOptions) {
     }
   }
 
-  return { activeIndex, loadDocument, loadActiveSlot, switchTo, initialize };
+  return { activeIndex, importDocument, loadActiveSlot, switchTo, initialize };
 }
 
 async function allowLoadingPaint(): Promise<void> {

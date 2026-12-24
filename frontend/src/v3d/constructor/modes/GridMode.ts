@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GridService } from '../services/GridService';
+import { GridService, type GridPalette } from '../services/GridService';
 
 /**
  * Grid display and snap-to-grid positioning.
@@ -36,7 +36,7 @@ export class GridMode {
   }
 
   setSnapStep(step: number): void {
-    this._snapStep = Number.isFinite(step) && step > 0 ? step : 1;
+    this._snapStep = Number.isFinite(step) && step >= 0 ? step : 1;
   }
 
   // ─── Grid visibility ────────────────────────────────────────────────────
@@ -47,6 +47,10 @@ export class GridMode {
   }
 
   // ─── Grid size ───────────────────────────────────────────────────────────
+
+  setPalette(palette: GridPalette): void {
+    this.service?.setPalette(palette);
+  }
 
   setSize(widthMm: number, lengthMm: number): void {
     this.widthMm = Math.max(10, widthMm);

@@ -32,7 +32,7 @@ function toggle(): void {
   if (props.node.children.length > 0) expanded.value = !expanded.value;
 }
 
-function onClick(event: MouseEvent): void {
+function onClick(event: MouseEvent | KeyboardEvent): void {
   emit('select', { id: props.node.id, shiftKey: !!event.shiftKey });
 }
 </script>
@@ -42,6 +42,11 @@ function onClick(event: MouseEvent): void {
   .ftree-row(
     :class="{ 'ftree-row--selected': isSelected, 'ftree-row--error': node.hasError }"
     :style="{ paddingLeft: (depth * 12 + 4) + 'px' }"
+    role="button"
+    tabindex="0"
+    :aria-pressed="isSelected"
+    @keydown.enter.prevent="onClick"
+    @keydown.space.prevent="onClick"
     @click="onClick"
   )
     span.ftree-twisty(
@@ -50,7 +55,7 @@ function onClick(event: MouseEvent): void {
     ) {{ node.children.length === 0 ? '·' : (expanded ? '▼' : '▶') }}
     span.ftree-badge {{ badgeFn(node.type) }}
     span.ftree-color-dot(v-if="node.color" :style="{ background: node.color }")
-    span.ftree-label {{ node.label }}
+    span.ftree-label(:title="node.label") {{ node.label }}
     span.ftree-inner(v-if="node.innerLabel") ({{ node.innerLabel }})
     span.ftree-error(v-if="node.hasError" :title="node.errorText ?? ''") ⚠
   template(v-if="expanded")
@@ -75,22 +80,23 @@ function onClick(event: MouseEvent): void {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  border-radius: 3px;
+  border-radius: var(--edge);
+  min-height: calc(var(--tap) - 4px);
 }
 .ftree-row:hover {
-  background: #f5f5f5;
+  background: var(--tint);
 }
 .ftree-row--selected {
-  background: #4a7cff;
-  color: #fff;
+  background: var(--accent);
+  color: var(--on-accent);
 }
 .ftree-row--selected:hover {
-  background: #3666e6;
+  background: var(--accent);
 }
 .ftree-row--selected .ftree-badge,
 .ftree-row--selected .ftree-twisty,
 .ftree-row--selected .ftree-inner {
-  color: rgba(255, 255, 255, 0.85);
+  color: var(--on-accent);
 }
 .ftree-color-dot {
   display: inline-block;
@@ -108,18 +114,18 @@ function onClick(event: MouseEvent): void {
   width: 12px;
   flex: 0 0 auto;
   text-align: center;
-  color: #888;
+  color: var(--muted);
   font-size: 0.66rem;
 }
 .ftree-twisty--leaf {
-  color: #ccc;
+  color: var(--muted);
 }
 .ftree-badge {
   display: inline-block;
   width: 14px;
   flex: 0 0 auto;
   text-align: center;
-  color: #555;
+  color: var(--muted);
   font-weight: 700;
 }
 .ftree-label {
@@ -128,11 +134,14 @@ function onClick(event: MouseEvent): void {
   text-overflow: ellipsis;
 }
 .ftree-inner {
-  color: #888;
+  color: var(--muted);
   font-size: 0.68rem;
+  max-width: 40%;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .ftree-error {
-  color: #b3261e;
+  color: var(--danger-ink);
   flex: 0 0 auto;
 }
 </style>

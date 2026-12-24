@@ -151,7 +151,7 @@ export class ViewCubeNavigator {
     const domEl = renderer.domElement;
     const fullW = domEl.width / renderer.getPixelRatio();
     const fullH = domEl.height / renderer.getPixelRatio();
-    const size = VIEWPORT_PX;
+    const size = Math.min(VIEWPORT_PX, 0.25 * fullW, 0.36 * fullH);
     const margin = 8;
 
     // Sync cube rotation to match the main camera's view direction
@@ -161,6 +161,8 @@ export class ViewCubeNavigator {
     this.cubeGroup.quaternion.copy(q).invert();
 
     // Save renderer state
+    const autoClear = renderer.autoClear;
+    renderer.autoClear = false;
     const prevScissorTest = renderer.getScissorTest();
 
     renderer.setScissorTest(true);
@@ -170,6 +172,7 @@ export class ViewCubeNavigator {
     renderer.render(this.scene, this.camera);
 
     // Restore
+    renderer.autoClear = autoClear;
     renderer.setScissorTest(prevScissorTest);
     renderer.setViewport(0, 0, fullW, fullH);
     renderer.setScissor(0, 0, fullW, fullH);

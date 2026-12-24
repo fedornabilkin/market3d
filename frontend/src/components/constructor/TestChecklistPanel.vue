@@ -72,21 +72,21 @@ function onToggle(id: string): void {
   right: 0;
   bottom: 0;
   z-index: 16;
-  width: 360px;
+  width: min(360px,100%);
   display: flex;
   flex-direction: column;
-  background: rgba(255, 255, 255, 0.97);
-  border-left: 1px solid #d0d0d0;
+  background: var(--paper);
+  border-left: 1px solid var(--line);
   font-family: ui-monospace, Menlo, Consolas, monospace;
   font-size: 0.74rem;
-  color: #333;
+  color: var(--ink);
   box-shadow: -2px 0 10px rgba(0, 0, 0, 0.08);
 }
 /* Если debug-панель открыта одновременно — сдвигаем чеклист левее. */
 .checklist-panel--shifted {
   right: 360px;
-  border-left: 1px solid #d0d0d0;
-  border-right: 1px solid #ececec;
+  border-left: 1px solid var(--line);
+  border-right: 1px solid var(--line);
 }
 .checklist-header {
   display: flex;
@@ -94,9 +94,9 @@ function onToggle(id: string): void {
   align-items: center;
   padding: 0.45rem 0.6rem;
   font-weight: 700;
-  border-bottom: 1px solid #e0e0e0;
+  border-bottom: 1px solid var(--line);
   font-size: 0.85rem;
-  background: #fafafa;
+  background: var(--soft);
   flex: 0 0 auto;
 }
 .checklist-actions {
@@ -109,21 +109,21 @@ function onToggle(id: string): void {
   border: 1px solid transparent;
   cursor: pointer;
   font-size: 0.95rem;
-  color: #666;
+  color: var(--muted);
   line-height: 1;
   padding: 0.15rem 0.4rem;
-  border-radius: 3px;
+  border-radius: calc(var(--edge) * .55);
   font-family: inherit;
 }
 .checklist-action:hover,
 .checklist-close:hover {
-  color: #111;
-  background: #ececec;
-  border-color: #ccc;
+  color: var(--ink);
+  background: var(--line);
+  border-color: var(--line);
 }
 .checklist-progress {
   height: 3px;
-  background: #f0f0f0;
+  background: var(--line);
   flex: 0 0 auto;
 }
 .checklist-progress-bar {
@@ -143,14 +143,14 @@ function onToggle(id: string): void {
   display: flex;
   justify-content: space-between;
   font-weight: 700;
-  color: #333;
+  color: var(--ink);
   margin-bottom: 0.25rem;
   font-size: 0.74rem;
   border-bottom: 1px solid #e8e8e8;
   padding-bottom: 0.15rem;
 }
 .checklist-group-count {
-  color: #999;
+  color: var(--muted);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -160,14 +160,14 @@ function onToggle(id: string): void {
   align-items: flex-start;
   padding: 0.18rem 0.2rem;
   cursor: pointer;
-  border-radius: 3px;
+  border-radius: calc(var(--edge) * .55);
   line-height: 1.4;
 }
 .checklist-item:hover {
-  background: #f7f7f7;
+  background: var(--tint);
 }
 .checklist-item--checked {
-  color: #888;
+  color: var(--muted);
 }
 .checklist-item--checked .checklist-text {
   text-decoration: line-through;
