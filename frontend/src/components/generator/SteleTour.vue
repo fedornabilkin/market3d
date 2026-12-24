@@ -12,7 +12,7 @@ const steps = [
   ['stele.stand', '.stele-stand-toggle', 'stand', 'right'],
   ['stele.text', '.gen-settings-body .form-bg--text', 'text', 'right'],
   ['stele.keychain', '.gen-settings-body .form-bg--keychain', 'loop', 'right'],
-  ['stele.scene', '.gen-viewport', 'scene', 'left'],
+  ['stele.scene', '.container-3d', 'scene', 'left'],
   ['stele.export', '.gen-export-panel', 'exports', 'top'],
 ];
 const keys = steps.map(([key]) => key);

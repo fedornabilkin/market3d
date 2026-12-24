@@ -146,6 +146,14 @@ function bodyOutline(sx, sy, tabLength, radius) {
   return shape;
 }
 
+// Assembly coordinates use the shoulder of the tab as the origin. The slot
+// is centred through the plate, independent of the relief and lettering.
+export function positionSteleOnStand(body, stand, { depth, standDepth }) {
+  body.position.set(0, 0, 0);
+  stand.rotation.x = -Math.PI / 2;
+  stand.position.set(0, -standDepth, depth / 2);
+}
+
 export function createStele(settings) {
   const { width, height, depth, topRadius, standRadius, leftRotation, bodyColor, heartColor, standColor, left, right, keychain } = settings;
   const sx = width / reference.width;

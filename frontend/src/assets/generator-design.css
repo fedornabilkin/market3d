@@ -363,7 +363,7 @@ html.dark #app .gen-settings-body .icon-grid-item.is-selected img { filter: brig
   }
   #app #container3d { height: clamp(150px, 30svh, 320px); }
   #app .gen-settings-body :is(input,textarea,select,button) {
-    scroll-margin-bottom: calc(clamp(150px, 30svh, 320px) + 32px);
+    scroll-margin-bottom: calc(clamp(150px, 30svh, 320px) + 32px + var(--view-switch-height, 0px));
   }
   #app .gen-settings-body :is(.input,.textarea,.select select) { font-size: 16px; }
   #app .gen-settings-header { padding: 8px var(--space); }

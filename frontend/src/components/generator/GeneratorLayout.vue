@@ -20,6 +20,7 @@ defineProps({
     #gen-progress-target.gen-progress-target
 
     .container-3d
+      slot(name="view")
       .gen-viewport(id="container3d" :class="{ 'is-loading': isGenerating }")
 
     .gen-tooltip(v-if="tooltip")

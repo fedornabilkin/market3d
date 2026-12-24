@@ -1,5 +1,5 @@
 import { Barcode, Base, Border, Code, CoasterRings, Icon, Keychain, Magnet, NameTag, Text } from '@/v3d/entity'
-import { createStele, defaultSteleSettings, standDimensions } from '@/v3d/generator/SteleGenerator'
+import { createStele, defaultSteleSettings, positionSteleOnStand } from '@/v3d/generator/SteleGenerator'
 
 function steleDemoSettings() {
   const settings = defaultSteleSettings()
@@ -15,12 +15,9 @@ function steleDemoSettings() {
 
 export function createSteleDemo({ stele: settings } = steleDemoSettings()) {
   const { body, stand } = createStele(settings)
-  // The generator lays out two pieces on the print bed. Use the tab shoulder
-  // as the origin and align the stand's slot with the middle of the plate.
+  positionSteleOnStand(body, stand, settings)
   const [profile, left, right] = body.children
   const [frame, heart] = profile.children
-  stand.rotation.x = -Math.PI / 2
-  stand.position.set(0, -standDimensions(settings).depth, settings.depth / 2)
   return { stand, frame, heart, left, right }
 }
 

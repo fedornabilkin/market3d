@@ -14,6 +14,7 @@ export class Box {
 
   scene = undefined
   camera = undefined
+  preview = null
   renderer = undefined
   controls = undefined
   grid = undefined
@@ -111,6 +112,7 @@ export class Box {
       this._disposeObject3D(this.grid)
       this.scene?.remove(this.grid)
     }
+    this.preview = null
     this.controls?.dispose()
     this.renderer?.renderLists?.dispose()
     this.renderer?.dispose()
@@ -424,7 +426,9 @@ export class Box {
    * Отрисовывает сцену
    */
   render() {
-    this.renderer.render(this.scene, this.camera)
+    // A display-only view leaves the print scene and export camera untouched.
+    const { scene, camera } = this.preview ?? this
+    this.renderer.render(scene, camera)
   }
 
   /**

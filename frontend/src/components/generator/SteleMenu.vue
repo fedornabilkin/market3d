@@ -11,7 +11,7 @@ import { save } from '@/utils';
 import { createStele, defaultSteleSettings, radiusLimits, restoreSteleSettings, stelePlacements } from '@/v3d/generator/SteleGenerator';
 
 const props = defineProps({ v3dFacade: { type: Object, required: true } });
-const emit = defineEmits(['generating', 'exportReady', 'invalid']);
+const emit = defineEmits(['generating', 'modelReady', 'exportReady', 'invalid']);
 const { t } = useI18n();
 const settings = reactive(settingsForExample(useRoute(), 'stele')?.stele ?? defaultSteleSettings());
 const formError = ref('');
@@ -77,7 +77,7 @@ async function generate(cancelled) {
     // Independent bases retain their print faces at Z=0 in the common export pipeline.
     box.replaceModelNodes({ backing: body, base: stand });
     if (firstModel) box.placeAndFocusModel();
-    box.render();
+    emit('modelReady', stand && { depth: settings.depth, standDepth: settings.standDepth });
     progress.value = 50;
     // The stand is separate by design. Letters and the loop must belong to the body.
     const { geometry } = await buildPrintableModel([{ id: 'backing', object: body, isBase: true }]);

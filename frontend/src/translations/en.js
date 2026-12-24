@@ -26,7 +26,11 @@ export default {
     vote: 'Discuss design',
   },
   stele: {
-    printHint: 'The stele lies flat for printing. With the stand enabled, choose separate parts to download two STLs.',
+    view: 'Stele view',
+    printView: 'Print layout',
+    assembledView: 'Assembled',
+    enableStand: 'Enable the stand to see the assembled stele.',
+    printHint: 'Downloads always use the print layout. Choose separate parts to save the stele and stand as two STL files.',
     tour: {
       next: 'Next',
       previous: 'Back',
@@ -36,7 +40,7 @@ export default {
       stand: { title: 'Stand', description: 'This switch adds the stand and the mounting tab on the stele. The slot and its clearance resize with the body.' },
       text: { title: 'Two inscriptions', description: 'Adjust the size, colour and position of each inscription. Rotate the left inscription clockwise in 90° steps.' },
       loop: { title: 'Keychain loop', description: 'The loop starts on the upper right. Adjust the opening or turn the loop off here.' },
-      scene: { title: '3D scene', description: 'Rotate the model with the mouse or touch to inspect the slot, loop and raised lettering.' },
+      scene: { title: '3D scene', description: 'Switch between the print layout and the assembled stele on its stand. Drag to rotate the model.' },
       exports: { title: 'Export', description: 'Download the layout or save each enabled part separately. Use download history to restore the model settings.' },
     },
     title: 'Heart stele generator',
