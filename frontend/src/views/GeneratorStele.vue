@@ -50,8 +50,10 @@ function setView(showAssembly) {
 
 function modelReady(nextDimensions) {
   printFrame = updatePrintFrame(v3dFacade.getBox(), printFrame);
+  // Default to assembly when the stand first appears. Keep manual view changes during edits.
+  const standAdded = !dimensions.value && !!nextDimensions;
   dimensions.value = nextDimensions;
-  setView(assembled.value);
+  setView(standAdded || assembled.value);
 }
 
 function downloadPNG() {
