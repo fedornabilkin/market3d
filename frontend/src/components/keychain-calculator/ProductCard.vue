@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { useRouter } from 'vue-router';
+import { RouterLink, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { exampleRoute } from '@/components/example/demoModels';
 import { calculatorExample } from '@/features/keychain-calculator/presets';
@@ -69,7 +69,10 @@ const nextDiscountText = computed(() => (
 ));
 
 const router = useRouter();
-const generatorRoute = computed(() => exampleRoute(calculatorExample(props.pricing.product.slug)));
+const generatorRoute = computed(() => {
+  const example = calculatorExample(props.pricing.product.slug);
+  return example ? exampleRoute(example) : undefined;
+});
 const generatorLabel = computed(() => t('keychainCalculator.openGenerator', { name: t(props.pricing.product.nameKey) }));
 
 // OrbitControls captures the pointer on the canvas. A rotation can still end in a native click.
@@ -92,7 +95,7 @@ function trackPress(event: PointerEvent) {
   if (event.type !== 'pointerup') return;
   press = undefined;
   // Some browsers omit the click on a tap immediately after a swipe.
-  if (event.pointerType === 'touch') {
+  if (event.pointerType === 'touch' && generatorRoute.value) {
     suppressClick = true;
     void router.push(generatorRoute.value);
   }
@@ -109,14 +112,15 @@ function changeQuantity(value: number | undefined): void {
 
 <template lang="pug">
 article.product-card(:class="{ 'product-card--selected': selected }" :data-product="pricing.product.slug")
-  RouterLink.product-card__image(
-    :to="generatorRoute" :aria-label="generatorLabel" :title="generatorLabel" draggable="false"
+  component.product-card__image(
+    :is="generatorRoute ? RouterLink : 'div'" :to="generatorRoute"
+    :aria-label="generatorRoute && generatorLabel" :title="generatorRoute && generatorLabel" draggable="false"
     @pointerdown.capture="startPress" @pointermove.capture="trackPress" @pointerup.capture="trackPress"
     @pointercancel="cancelPress" @contextmenu="cancelPress" @dragstart.prevent @click.capture="guardClick"
   )
     KeychainPreview3D(:slug="pricing.product.slug" :label="$t(pricing.product.nameKey)" :paused="paused" :index="index")
       img(v-if="pricing.product.image" :src="pricing.product.image" alt="" loading="lazy")
-    i.fa.fa-arrow-right.product-card__open(aria-hidden="true")
+    i.fa.fa-arrow-right.product-card__open(v-if="generatorRoute" aria-hidden="true")
     span.product-card__chosen(v-if="selected" aria-hidden="true")
       i.fa.fa-check
   .product-card__body

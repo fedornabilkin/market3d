@@ -10,8 +10,9 @@ import child from '@/data/keychain-child-preview.json';
 const presets = { phone, address, qr, windshield, callsign, pet, child };
 export const qrProductSlugs = Object.keys(presets);
 
-export function calculatorExample(slug: string): string {
-  return qrProductSlugs.includes(slug) ? `calculator-${slug}` : slug;
+export function calculatorExample(slug: string): string | undefined {
+  if (slug === 'grz') return slug;
+  if (qrProductSlugs.includes(slug)) return `calculator-${slug}`;
 }
 
 export function qrPreset(slug: string) {

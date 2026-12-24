@@ -6,12 +6,13 @@ import { calculatorExample, qrPreset, qrProductSlugs } from './presets';
 import { defaultWhistleSettings, makeWhistle } from './whistle';
 
 describe('calculator model links', () => {
-  it('gives every active product its own generator link', () => {
-    const products = config.products.filter(product => product.state === 'active');
+  it('links only products with a published generator', () => {
+    const products = config.products.filter(product => product.state === 'active' && product.slug !== 'whistle');
     const links = products.map(({ slug }) => exampleRoute(calculatorExample(slug)));
     expect(new Set(links.map(link => link.query.example)).size).toBe(products.length);
     expect(exampleRoute(calculatorExample('grz'))).toEqual(exampleRoute('grz'));
-    expect(exampleRoute(calculatorExample('whistle')).name).toBe('GeneratorWhistle');
+    expect(calculatorExample('whistle')).toBeUndefined();
+    expect(settingsForExample({ query: { example: 'whistle' } }, 'whistle')).toBeUndefined();
   });
 
   it.each(qrProductSlugs)('opens an independent editable copy of the %s preview', slug => {
@@ -40,9 +41,7 @@ describe('calculator model links', () => {
   });
 
   it('preserves the whistle geometry, colors and initial scale', () => {
-    const link = exampleRoute(calculatorExample('whistle'));
-    const { whistle } = settingsForExample(link, 'whistle');
-    expect(whistle).toEqual(defaultWhistleSettings());
+    const whistle = defaultWhistleSettings();
     const size = parts => new Box3().setFromObject(new Group().add(...Object.values(parts)), true).getSize(new Vector3());
     const preview = makeWhistle();
     const editor = makeWhistle(whistle);
@@ -51,6 +50,6 @@ describe('calculator model links', () => {
     expect(editor.vents.children[0].material.color.getHexString()).toBe(whistle.trimColor.slice(1));
     whistle.scale = 150;
     expect(size(makeWhistle(whistle)).distanceTo(size(preview).multiplyScalar(1.5))).toBeLessThan(1e-5);
-    expect(settingsForExample(link, 'whistle').whistle.scale).toBe(100);
+    expect(defaultWhistleSettings().scale).toBe(100);
   });
 });

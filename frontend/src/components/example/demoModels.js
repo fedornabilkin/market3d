@@ -1,5 +1,4 @@
 import { calculatorExample, qrPreset, qrProductSlugs } from '@/features/keychain-calculator/presets'
-import { defaultWhistleSettings } from '@/features/keychain-calculator/whistle'
 import { Barcode, Base, Border, Code, CoasterRings, Icon, Keychain, Magnet, NameTag, Text } from '@/v3d/entity'
 import { createStele, defaultSteleSettings, positionSteleOnStand } from '@/v3d/generator/SteleGenerator'
 
@@ -178,7 +177,6 @@ const examples = {
   ...Object.fromEntries(qrProductSlugs.map(slug => [
     calculatorExample(slug), { route: 'GeneratorQR', settings: () => calculatorQrSettings(slug) },
   ])),
-  whistle: { route: 'GeneratorWhistle', settings: () => ({ whistle: defaultWhistleSettings() }) },
   qr: { route: 'GeneratorQR', settings: qrDemoSettings },
   key: { route: 'GeneratorQR', settings: keyDemoSettings },
   stele: { route: 'GeneratorStele', settings: steleDemoSettings },

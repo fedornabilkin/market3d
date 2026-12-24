@@ -173,8 +173,9 @@ onBeforeUnmount(() => {
   place-items: center;
   color: var(--accent);
   overflow: hidden;
-  cursor: pointer;
+  cursor: grab;
 }
+a .keychain-preview-3d { cursor: pointer; }
 .keychain-preview-3d:active { cursor: grabbing; }
 .keychain-preview-3d :deep(canvas) {
   position: absolute;

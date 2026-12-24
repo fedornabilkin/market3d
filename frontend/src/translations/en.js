@@ -497,7 +497,7 @@ export default {
     title: 'Keychain order calculator',
     subtitle: 'Choose the products, enter quantities, and instantly see the price, discount, and order total.',
     productsTitle: 'Keychain types',
-    productsDescription: 'Select a model to open it in the generator. Discounts are calculated automatically.',
+    productsDescription: 'Select a model marked with an arrow to open its generator. Discounts are calculated automatically.',
     openGenerator: 'Open {name} in the generator',
     selectedCount: 'Selected: {count}',
     selectProduct: 'Select “{product}”',

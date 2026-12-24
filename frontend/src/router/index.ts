@@ -31,9 +31,7 @@ const routes: RouteRecordRaw[] = [
     },
     {
       path: '/generator/whistle',
-      name: 'GeneratorWhistle',
-      component: () => import('../views/GeneratorWhistle.vue'),
-      meta: { requiresAuth: false },
+      redirect: { name: 'KeychainCalculator' },
     },
     {
       path: '/generator/grz',
