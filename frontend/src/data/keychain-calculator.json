@@ -124,6 +124,20 @@
         { "minQuantity": 5, "discountBps": 500 },
         { "minQuantity": 10, "discountBps": 1000 }
       ]
+    },
+    {
+      "slug": "grz",
+      "nameKey": "keychainCalculator.products.grz.name",
+      "descriptionKey": "keychainCalculator.products.grz.description",
+      "image": "/images/keychains/grz.png",
+      "basePriceKopecks": 25000,
+      "state": "active",
+      "sortOrder": 90,
+      "discountTiers": [
+        { "minQuantity": 3, "discountBps": 300 },
+        { "minQuantity": 5, "discountBps": 500 },
+        { "minQuantity": 10, "discountBps": 1000 }
+      ]
     }
   ],
   "orderDiscountTiers": [

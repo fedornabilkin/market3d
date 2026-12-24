@@ -567,6 +567,10 @@ export default {
         name: 'Car contact plate',
         description: 'A contact plate placed under the windshield to reach the car owner.',
       },
+      grz: {
+        name: 'License plate keychain',
+        description: 'A miniature car license plate with a region code and the Russian flag.',
+      },
     },
     promotions: {
       newYear: 'New Year and Christmas',

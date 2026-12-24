@@ -119,6 +119,7 @@ article.product-card(:class="{ 'product-card--selected': selected }" :data-produ
 .product-card[data-product="whistle"] { --tone: #7651ff; }
 .product-card[data-product="callsign"] { --tone: #ad52f2; }
 .product-card[data-product="windshield"] { --tone: #099cd4; }
+.product-card[data-product="grz"] { --tone: #2764ed; }
 .product-card:hover { border-color: color-mix(in srgb, var(--tone) 55%, var(--paper)); }
 .product-card--selected { border-color: var(--accent); outline: 1px solid var(--accent); }
 .product-card__image {

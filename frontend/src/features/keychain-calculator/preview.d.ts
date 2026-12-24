@@ -29,3 +29,15 @@ declare module 'qrcode' {
     modules: { data: Uint8Array };
   };
 }
+
+declare module '@/components/example/demoModels' {
+  export function demoSettings(model: 'grz'): object;
+}
+
+declare module '@/v3d/generator/GRZGenerator' {
+  import type { Object3D } from 'three';
+  export default class GRZGenerator {
+    constructor(options: object);
+    generate(): Record<string, Object3D>;
+  }
+}

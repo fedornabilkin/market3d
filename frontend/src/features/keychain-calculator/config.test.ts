@@ -8,7 +8,12 @@ describe('keychain calculator config', () => {
     const config = validateKeychainCalculatorConfig(rawConfig);
 
     expect(config.version).toBe(1);
-    expect(config.products).toHaveLength(8);
+    expect(config.products).toHaveLength(9);
+    expect(config.products.find(product => product.slug === 'grz')).toMatchObject({
+      state: 'active',
+      nameKey: 'keychainCalculator.products.grz.name',
+      basePriceKopecks: 25000,
+    });
     expect(config.products[0].slug).toBe('phone');
   });
 

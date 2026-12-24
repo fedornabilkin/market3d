@@ -3,6 +3,8 @@ import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { AmbientLight, Box3, Vector3, type Object3D } from 'three';
 import qrcode from 'qrcode';
 import { V3DFacade } from '@/v3d/V3DFacade';
+import GRZGenerator from '@/v3d/generator/GRZGenerator';
+import { demoSettings } from '@/components/example/demoModels';
 import { makeWhistle } from '@/features/keychain-calculator/whistle';
 import phone from '@/data/keychain-phone-preview.json';
 import address from '@/data/keychain-address-preview.json';
@@ -96,7 +98,9 @@ async function start() {
     box.controls.enablePan = false;
     box.controls.enableZoom = false;
     box.camera.fov = 20;
-    if (props.slug === 'whistle') {
+    if (props.slug === 'grz') {
+      box.replaceModelNodes(new GRZGenerator(demoSettings('grz')).generate());
+    } else if (props.slug === 'whistle') {
       box.replaceModelNodes(makeWhistle());
     } else {
       const config = structuredClone(configs[props.slug as keyof typeof configs]);
