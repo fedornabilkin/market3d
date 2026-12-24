@@ -415,7 +415,7 @@ export default {
     button3mf: '3MF',
     buttonPng: 'PNG',
     pngHelp: 'About PNG downloads',
-    pngHint: 'PNG saves the model from the current angle on a transparent background, without the grid or ruler.',
+    pngHint: 'The PNG shows the whole model from the selected angle with 16 px of transparent padding on all sides. No grid or ruler.',
     downloadHistory: 'Download history',
     downloadAll: 'Download all',
 

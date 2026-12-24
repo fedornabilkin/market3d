@@ -10,6 +10,7 @@ import * as THREE from "three";
 import {OrbitControls} from "three/examples/jsm/controls/OrbitControls.js";
 import * as BufferGeometryUtils from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { trimCanvas } from '@/utils';
+import { cameraForPNG } from './pngCamera';
 
 const PNG_PADDING_PX = 16;
 
@@ -437,7 +438,8 @@ export class Box {
   /** Export just the model from the active camera, then restore the live canvas. */
   capturePNG(width, height) {
     const pixelRatio = this.renderer.getPixelRatio()
-    const { scene, grid } = this.preview ?? this
+    const { scene, grid, camera } = this.preview ?? this
+    const model = this.preview?.parts ?? this.sceneGraphRoot
     const background = scene.background
     const gridVisible = grid.visible
     try {
@@ -446,7 +448,7 @@ export class Box {
       grid.visible = false
       this.renderer.setPixelRatio(3)
       this.renderer.setSize(width, height)
-      this.render()
+      this.renderer.render(scene, cameraForPNG(camera, model, width / height))
       return trimCanvas(this.renderer.domElement, PNG_PADDING_PX).toDataURL('image/png')
     } finally {
       scene.background = background

@@ -78,7 +78,9 @@ describe('StelePreview', () => {
           expect(ratio).toBe(3);
           const [scene, camera] = box.renderer.render.mock.lastCall;
           expect(scene).toBe(box.preview?.scene ?? box.scene);
-          expect(camera).toBe(box.preview?.camera ?? box.camera);
+          const live = box.preview?.camera ?? box.camera;
+          expect(camera).not.toBe(live);
+          expect(camera.quaternion.toArray()).toEqual(live.quaternion.toArray());
           return 'data:image/png;base64,test';
         },
       },
@@ -115,7 +117,8 @@ describe('StelePreview', () => {
       const frames = [];
       box.renderer.render.mockImplementation((scene, camera) => {
         expect(scene).toBe(view.scene);
-        expect(camera).toBe(view.camera);
+        if (scene.background === null) expect(camera.quaternion.toArray()).toEqual(view.camera.quaternion.toArray());
+        else expect(camera).toBe(view.camera);
         frames.push([scene.background, view.grid.visible]);
       });
       box.capturePNG(480, 320);
