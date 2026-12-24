@@ -30,7 +30,7 @@ export default {
     printView: 'Print layout',
     assembledView: 'Assembled',
     enableStand: 'Enable the stand to see the assembled stele.',
-    printHint: 'Downloads always use the print layout. Choose separate parts to save the stele and stand as two STL files.',
+    printHint: 'PNG saves the current view and camera angle. STL, OBJ and 3MF use the print layout. Choose separate parts to get two STL files.',
     tour: {
       next: 'Next',
       previous: 'Back',

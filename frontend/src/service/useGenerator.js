@@ -32,16 +32,7 @@ export function useGenerator({ containerId = 'container3d', fileName, exportTime
   const exportWarning = ref('');
   const historyDownloadModalVisible = ref(false);
 
-  let camera = null;
-  let renderer = null;
-  let scene = null;
-
-  onBeforeUnmount(() => {
-    v3dFacade.dispose();
-    camera = null;
-    renderer = null;
-    scene = null;
-  });
+  onBeforeUnmount(() => v3dFacade.dispose());
 
   const bedPalette = inject('bedPalette');
   watch(bedPalette, (palette) => {
@@ -54,9 +45,6 @@ export function useGenerator({ containerId = 'container3d', fileName, exportTime
     const container = document.getElementById(containerId);
     v3dFacade.initialize(container);
     v3dFacade.getBox().setBedPalette(bedPalette.value);
-    camera = markRaw(v3dFacade.getCamera());
-    renderer = markRaw(v3dFacade.getRenderer());
-    scene = markRaw(v3dFacade.getScene());
     sceneReady.value = true;
   }
 
@@ -142,24 +130,11 @@ export function useGenerator({ containerId = 'container3d', fileName, exportTime
   }
 
   function exportPNG() {
-    if (!renderer || !scene || !camera) return;
+    const box = v3dFacade.getBox();
+    if (!box) return;
     const container = document.getElementById(containerId);
-    const origWidth = container.clientWidth;
-    const origHeight = container.clientHeight;
-    const origPixelRatio = renderer.getPixelRatio();
-
-    const scale = 3;
-    renderer.setPixelRatio(scale);
-    renderer.setSize(origWidth, origHeight);
-    renderer.render(scene, camera);
-
-    const dataUrl = renderer.domElement.toDataURL('image/png');
-
-    renderer.setPixelRatio(origPixelRatio);
-    renderer.setSize(origWidth, origHeight);
-
     const a = document.createElement('a');
-    a.href = dataUrl;
+    a.href = box.capturePNG(container.clientWidth, container.clientHeight);
     a.download = `${_name()}.png`;
     a.click();
   }

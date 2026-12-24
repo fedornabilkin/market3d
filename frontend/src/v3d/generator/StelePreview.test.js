@@ -53,7 +53,7 @@ describe('StelePreview', () => {
     updatePrintFrame(box, frame);
     preview.show(settings);
     const bounds = new Box3().setFromObject(box.sceneGraphRoot);
-    // PNG uses the print camera while the preview is still open.
+    // Keep the print framing ready for switching back from the assembled view.
     box.camera.updateMatrixWorld();
     for (const corner of [bounds.min, bounds.max]) {
       const point = corner.clone().project(box.camera);
@@ -62,6 +62,39 @@ describe('StelePreview', () => {
     }
     preview.hide();
     expect(box.controls.target.distanceTo(bounds.getCenter(new Vector3()))).toBeLessThan(1e-6);
+  });
+
+  it('captures the active camera at high resolution and restores the live view', () => {
+    const settings = defaultSteleSettings();
+    const box = printBox(settings);
+    const preview = new StelePreview(box);
+    let ratio = 2;
+    Object.assign(box.renderer, {
+      getPixelRatio: () => ratio,
+      setPixelRatio: value => { ratio = value; },
+      setSize: vi.fn(),
+      domElement: {
+        toDataURL: () => {
+          expect(ratio).toBe(3);
+          const [scene, camera] = box.renderer.render.mock.lastCall;
+          expect(scene).toBe(box.preview?.scene ?? box.scene);
+          expect(camera).toBe(box.preview?.camera ?? box.camera);
+          return 'data:image/png;base64,test';
+        },
+      },
+    });
+    preview.show(settings);
+    preview.camera.position.set(12, 30, 60);
+    box.controls.update();
+    for (const view of [preview, box]) {
+      if (view === box) preview.hide();
+      expect(box.capturePNG(480, 320)).toBe('data:image/png;base64,test');
+      expect(ratio).toBe(2);
+      expect(box.renderer.render).toHaveBeenLastCalledWith(view.scene, view.camera);
+    }
+    box.renderer.domElement.toDataURL = () => { throw new Error('PNG failed'); };
+    expect(() => box.capturePNG(480, 320)).toThrow('PNG failed');
+    expect(ratio).toBe(2);
   });
 
   it('keeps the orbit while editing and restores the original print camera and target', () => {

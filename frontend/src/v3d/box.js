@@ -426,9 +426,23 @@ export class Box {
    * Отрисовывает сцену
    */
   render() {
-    // A display-only view leaves the print scene and export camera untouched.
+    // The preview has its own camera and never changes the printable parts.
     const { scene, camera } = this.preview ?? this
     this.renderer.render(scene, camera)
+  }
+
+  /** Render the current view at print resolution, then restore the live canvas. */
+  capturePNG(width, height) {
+    const pixelRatio = this.renderer.getPixelRatio()
+    try {
+      this.renderer.setPixelRatio(3)
+      this.renderer.setSize(width, height)
+      this.render()
+      return this.imgDataUrl()
+    } finally {
+      this.renderer.setPixelRatio(pixelRatio)
+      this.render()
+    }
   }
 
   /**
