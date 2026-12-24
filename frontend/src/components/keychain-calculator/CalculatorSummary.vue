@@ -37,151 +37,103 @@ const discountPoints = computed(() => props.discountTiers.map((tier) => ({
 </script>
 
 <template lang="pug">
-aside.calculator-summary
-  .calculator-summary__eyebrow {{ $t('keychainCalculator.summaryTitle') }}
-  h2.calculator-summary__title {{ money(result.totalKopecks) }}
-  p.calculator-summary__caption {{ $t('keychainCalculator.preliminaryNotice') }}
-
-  .calculator-summary__rows
-    .calculator-summary__row
-      span {{ $t('keychainCalculator.totalQuantity') }}
-      strong {{ result.totalQuantity }}
-    .calculator-summary__row
-      span {{ $t('keychainCalculator.subtotal') }}
-      strong {{ money(result.subtotalKopecks) }}
-    .calculator-summary__row.calculator-summary__row--discount
-      span {{ $t('keychainCalculator.discount') }}
-      strong −{{ money(result.discountKopecks) }}
-    .calculator-summary__row.calculator-summary__row--total
-      span {{ $t('keychainCalculator.total') }}
-      strong {{ money(result.totalKopecks) }}
-
-  .calculator-summary__progress(v-if="result.totalQuantity > 0")
-    .calculator-summary__progress-note(
-      :class="{ 'calculator-summary__progress-note--complete': !result.nextOrderTier }"
-    ) {{ nextOrderDiscountText }}
-    DiscountProgress(
-      :current="result.subtotalKopecks"
-      :points="discountPoints"
+section.calculator-summary(aria-labelledby="summary-title")
+  .calculator-summary__row
+    h2#summary-title {{ $t('keychainCalculator.summaryTitle') }}
+    button.calculator-summary__reset(
+      :disabled="!result.totalQuantity" @click="$emit('reset')"
+      :aria-label="$t('keychainCalculator.reset')" :title="$t('keychainCalculator.reset')"
     )
+      i.fa.fa-undo-alt(aria-hidden="true")
+  .calculator-summary__row
+    span {{ $t('keychainCalculator.totalQuantity') }}
+    strong {{ result.totalQuantity }}
+  .calculator-summary__row
+    span {{ $t('keychainCalculator.subtotal') }}
+    strong {{ money(result.subtotalKopecks) }}
+  .calculator-summary__row.calculator-summary__discount
+    span {{ $t('keychainCalculator.discount') }}
+    strong {{ result.discountKopecks ? '−' : '' }}{{ money(result.discountKopecks) }}
+  .calculator-summary__row.calculator-summary__total(aria-live="polite")
+    span {{ $t('keychainCalculator.total') }}
+    strong {{ money(result.totalKopecks) }}
+
+  .calculator-summary__progress(v-if="discountPoints.length")
+    p(v-if="result.totalQuantity") {{ nextOrderDiscountText }}
+    p(v-else) {{ $t('keychainCalculator.orderTiers') }}
+    DiscountProgress(:current="result.subtotalKopecks" :points="discountPoints")
 
   .calculator-summary__actions
-    el-button(type="primary" size="large" :disabled="result.totalQuantity === 0" @click="$emit('checkout')")
-      i.fab.fa-telegram.mr-2(aria-hidden="true")
+    button.calculator-summary__checkout(:disabled="!result.totalQuantity" @click="$emit('checkout')")
+      i.fab.fa-telegram(aria-hidden="true")
       | {{ $t('keychainCalculator.leaveRequest') }}
-    .calculator-summary__secondary
-      el-button(:disabled="result.totalQuantity === 0" @click="$emit('copySummary')") {{ $t('keychainCalculator.copyCalculation') }}
-      el-button(@click="$emit('copyLink')") {{ $t('keychainCalculator.copyLink') }}
-    el-button(text :disabled="result.totalQuantity === 0" @click="$emit('reset')") {{ $t('keychainCalculator.reset') }}
+    button(:disabled="!result.totalQuantity" @click="$emit('copySummary')" :title="$t('keychainCalculator.copyCalculation')")
+      i.far.fa-copy(aria-hidden="true")
+      | {{ $t('keychainCalculator.copyCalculation') }}
+    button(@click="$emit('copyLink')" :aria-label="$t('keychainCalculator.copyLink')" :title="$t('keychainCalculator.copyLink')")
+      i.fa.fa-link(aria-hidden="true")
+  p.calculator-summary__caption {{ $t('keychainCalculator.preliminaryNotice') }}
 </template>
 
 <style scoped>
-.calculator-summary {
-  position: sticky;
-  top: 1rem;
-  padding: 1.5rem;
-  border: 1px solid var(--el-border-color);
-  border-radius: 20px;
-  background: var(--el-bg-color);
-  box-shadow: 0 14px 40px rgba(31, 41, 55, 0.1);
-}
-
-.calculator-summary__eyebrow {
-  color: #008a89;
-  font-size: 0.75rem;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.calculator-summary__title {
-  margin: 0.3rem 0 0;
-  font-size: clamp(2rem, 4vw, 2.75rem);
-  font-weight: 900;
-  line-height: 1;
-}
-
-.calculator-summary__caption {
-  margin: 0.75rem 0 0;
-  color: var(--el-text-color-secondary);
-  font-size: 0.8rem;
-  line-height: 1.4;
-}
-
-.calculator-summary__rows {
-  margin-top: 1.25rem;
-  padding-top: 1rem;
-  border-top: 1px solid var(--el-border-color-lighter);
-}
-
+.calculator-summary { padding: clamp(16px, 1.55vw, 22px); border: 1px solid var(--line); }
+.calculator-summary h2 { font: 800 20px/1.2 var(--headline); }
 .calculator-summary__row {
   display: flex;
+  align-items: center;
   justify-content: space-between;
-  gap: 1rem;
-  padding: 0.4rem 0;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 10px;
+  font-size: 14px;
 }
-
-.calculator-summary__row--discount {
-  color: var(--el-color-success);
+.calculator-summary__row strong { color: inherit; font-weight: 800; }
+.calculator-summary__discount { color: var(--accent); }
+.calculator-summary__total {
+  border-top: 1px dashed var(--line);
+  padding-top: 12px;
+  margin: 14px 0;
+  font-size: 17px;
+  font-weight: 750;
 }
-
-.calculator-summary__row--total {
-  margin-top: 0.35rem;
-  padding-top: 0.8rem;
-  border-top: 1px dashed var(--el-border-color);
-  font-size: 1.05rem;
-}
-
+.calculator-summary__total strong { color: var(--accent); font-size: clamp(24px, 2.2vw, 32px); line-height: 1.2; }
 .calculator-summary__progress {
-  margin-top: 1rem;
-  padding: 0.8rem;
-  border-radius: 12px;
-  background: rgba(64, 158, 255, 0.1);
+  padding: 12px;
+  border-radius: var(--edge);
+  background: var(--soft);
+  font-size: 13px;
+  font-weight: 650;
 }
-
-.calculator-summary__progress-note {
-  margin-bottom: 0.5rem;
-  color: var(--el-text-color-secondary);
-  font-size: 0.78rem;
-  line-height: 1.4;
-}
-
-.calculator-summary__progress-note--complete {
-  color: var(--el-color-success);
-}
-
+.calculator-summary__progress p { margin: 0 0 8px; }
 .calculator-summary__actions {
-  display: flex;
-  flex-direction: column;
-  gap: 0.65rem;
-  margin-top: 1.25rem;
-}
-
-.calculator-summary__actions > :deep(.el-button) {
-  width: 100%;
-  margin-left: 0;
-}
-
-.calculator-summary__secondary {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.5rem;
+  grid-template-columns: 1fr max(42px, var(--tap));
+  gap: 8px;
+  margin-top: 16px;
 }
-
-.calculator-summary__secondary :deep(.el-button) {
-  min-width: 0;
-  margin-left: 0;
+.calculator-summary button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: max(42px, var(--tap));
+  padding: 0 8px;
+  cursor: pointer;
+  font: 750 13px var(--type);
+  color: var(--accent);
+  background: var(--tint);
+  border: none;
+  border-radius: var(--edge);
 }
-
-@media (max-width: 1023px) {
-  .calculator-summary {
-    position: static;
-  }
+.calculator-summary .calculator-summary__reset { width: var(--tap); min-height: var(--tap); background: var(--soft); }
+.calculator-summary .calculator-summary__checkout {
+  grid-column: 1/-1;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 15px;
 }
-
-@media (max-width: 480px) {
-  .calculator-summary__secondary {
-    grid-template-columns: 1fr;
-  }
-}
+.calculator-summary__checkout i { font-size: 18px; }
+.calculator-summary button:disabled { opacity: .58; cursor: default; }
+.calculator-summary button:enabled:hover { filter: brightness(.94); }
+.calculator-summary__caption { font-size: 12px; color: var(--muted); line-height: 1.45; margin: 12px 0 0; }
 </style>

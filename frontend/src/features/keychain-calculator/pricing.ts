@@ -118,7 +118,10 @@ export function calculateKeychainOrder(
     const product = productsBySlug.get(selection.productSlug)!;
     return total + product.unitPriceKopecks * selection.quantity;
   }, 0);
-  const appliedOrderDiscountBps = orderDiscount(subtotalKopecks, config.orderDiscountTiers);
+  const appliedOrderDiscountBps = Math.max(
+    orderDiscount(subtotalKopecks, config.orderDiscountTiers),
+    normalized.length ? config.activePromotion?.holidayDiscountBps ?? 0 : 0,
+  );
 
   const lines = normalized.map((selection) => {
     const pricing = productsBySlug.get(selection.productSlug)!;

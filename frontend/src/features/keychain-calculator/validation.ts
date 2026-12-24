@@ -1,6 +1,7 @@
 import type {
   CalculatorCheckout,
   DiscountMode,
+  Holiday,
   KeychainCalculatorConfig,
   KeychainProduct,
   KeychainPromotion,
@@ -257,6 +258,35 @@ function parsePromotion(raw: unknown, index: number, productSlugs: Set<string>, 
   };
 }
 
+function parseHolidays(raw: unknown, maxDiscount: number, codes: Set<string>, issues: string[]): Holiday[] {
+  if (raw === undefined) return [];
+  if (!Array.isArray(raw)) {
+    issues.push('holidays must be an array');
+    return [];
+  }
+  return raw.map((entry, index) => {
+    const path = `holidays[${index}]`;
+    const record = isRecord(entry) ? entry : {};
+    const code = stringField(record, 'code', path, issues);
+    if (codes.has(code)) issues.push(`${path}.code is duplicated`);
+    codes.add(code);
+
+    // Every date must exist in non-leap years too.
+    const monthDay = (key: string) => {
+      const value = stringField(record, key, path, issues);
+      const date = new Date(`2025-${value}T00:00:00Z`);
+      if (!Number.isFinite(date.getTime()) || date.toISOString().slice(5, 10) !== value) {
+        issues.push(`${path}.${key} must be an annual date in MM-DD format`);
+      }
+      return value;
+    };
+    return {
+      code, from: monthDay('from'), through: monthDay('through'),
+      discountBps: integerField(record, 'discountBps', path, issues, 1, maxDiscount),
+    };
+  });
+}
+
 function parseCheckout(raw: unknown, issues: string[]): CalculatorCheckout {
   const path = 'checkout';
   if (!isRecord(raw)) {
@@ -313,6 +343,7 @@ export function validateKeychainCalculatorConfig(input: unknown): KeychainCalcul
     promotionCodes.add(promotion.code);
   }
 
+  const maxDiscountBps = integerField(input, 'maxDiscountBps', 'config', issues, 0, 10000);
   const config: KeychainCalculatorConfig = {
     version,
     currency: stringField(input, 'currency', 'config', issues),
@@ -320,12 +351,13 @@ export function validateKeychainCalculatorConfig(input: unknown): KeychainCalcul
     timezone: stringField(input, 'timezone', 'config', issues),
     discountMode: discountModeField(input, 'discountMode', 'config', issues) ?? 'max',
     priorityScope: priorityScopeField(input, 'priorityScope', 'config', issues) ?? 'item',
-    maxDiscountBps: integerField(input, 'maxDiscountBps', 'config', issues, 0, 10000),
+    maxDiscountBps,
     maxQuantityPerProduct: integerField(input, 'maxQuantityPerProduct', 'config', issues, 1, 999999),
     checkout: parseCheckout(input.checkout, issues),
     products: products.sort((left, right) => left.sortOrder - right.sortOrder || left.slug.localeCompare(right.slug)),
     orderDiscountTiers: parseOrderTiers(input.orderDiscountTiers, 'orderDiscountTiers', issues),
     promotions,
+    holidays: parseHolidays(input.holidays, maxDiscountBps, promotionCodes, issues),
   };
 
   if (issues.length > 0) throw new CalculatorConfigError(issues);

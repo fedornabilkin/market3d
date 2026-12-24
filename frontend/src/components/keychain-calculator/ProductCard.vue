@@ -3,13 +3,6 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import DiscountProgress from './DiscountProgress.vue';
 import KeychainPreview3D from './KeychainPreview3D.vue';
-import phonePreviewConfig from '@/data/keychain-phone-preview.json';
-import addressPreviewConfig from '@/data/keychain-address-preview.json';
-import qrPreviewConfig from '@/data/keychain-qr-preview.json';
-import windshieldPreviewConfig from '@/data/keychain-windshield-preview.json';
-import callsignPreviewConfig from '@/data/keychain-callsign-preview.json';
-import petPreviewConfig from '@/data/keychain-pet-preview.json';
-import childPreviewConfig from '@/data/keychain-child-preview.json';
 import { formatDiscount, formatMoney } from '@/features/keychain-calculator/money';
 import type {
   ActiveProductPricing,
@@ -22,6 +15,9 @@ const props = defineProps<{
   line?: CalculatedLine;
   maxQuantity: number;
   currency: string;
+  paused: boolean;
+  index: number;
+  holidayDiscount?: number;
 }>();
 
 const emit = defineEmits<{
@@ -32,7 +28,9 @@ const { locale, t } = useI18n();
 const numberLocale = computed(() => locale.value === 'ru' ? 'ru-RU' : 'en-US');
 const selected = computed(() => props.quantity > 0);
 const currentPrice = computed(() => formatMoney(
-  props.pricing.unitPriceKopecks,
+  props.line
+    ? Math.round(props.line.totalKopecks / props.line.quantity)
+    : Math.round(props.pricing.unitPriceKopecks * (10000 - (props.holidayDiscount ?? 0)) / 10000),
   numberLocale.value,
   props.currency,
 ));
@@ -73,286 +71,156 @@ function changeQuantity(value: number | undefined): void {
 </script>
 
 <template lang="pug">
-article.product-card(:class="{ 'product-card--selected': selected }")
-  .product-card__header
-    .product-card__image
-      KeychainPreview3D(
-        v-if="pricing.product.slug === 'phone'"
-        :config="phonePreviewConfig"
-        :label="$t(pricing.product.nameKey)"
-      )
-      KeychainPreview3D(
-        v-else-if="pricing.product.slug === 'address'"
-        :config="addressPreviewConfig"
-        :label="$t(pricing.product.nameKey)"
-      )
-      KeychainPreview3D(
-        v-else-if="pricing.product.slug === 'qr'"
-        :config="qrPreviewConfig"
-        :label="$t(pricing.product.nameKey)"
-      )
-      KeychainPreview3D(
-        v-else-if="pricing.product.slug === 'windshield'"
-        :config="windshieldPreviewConfig"
-        :label="$t(pricing.product.nameKey)"
-      )
-      KeychainPreview3D(
-        v-else-if="pricing.product.slug === 'callsign'"
-        :config="callsignPreviewConfig"
-        :label="$t(pricing.product.nameKey)"
-      )
-      KeychainPreview3D(
-        v-else-if="pricing.product.slug === 'pet'"
-        :config="petPreviewConfig"
-        :label="$t(pricing.product.nameKey)"
-      )
-      KeychainPreview3D(
-        v-else-if="pricing.product.slug === 'child'"
-        :config="childPreviewConfig"
-        :label="$t(pricing.product.nameKey)"
-      )
-      img(
-        v-else-if="pricing.product.image"
-        :src="pricing.product.image"
-        :alt="$t(pricing.product.nameKey)"
-        loading="lazy"
-      )
-      .product-card__image-placeholder(v-else)
-        i.fa.fa-image(aria-hidden="true")
-        span {{ $t('keychainCalculator.imagePlaceholder') }}
+article.product-card(:class="{ 'product-card--selected': selected }" :data-product="pricing.product.slug")
+  .product-card__image
+    KeychainPreview3D(:slug="pricing.product.slug" :label="$t(pricing.product.nameKey)" :paused="paused" :index="index")
+      img(v-if="pricing.product.image" :src="pricing.product.image" alt="" loading="lazy")
+    span.product-card__chosen(v-if="selected" aria-hidden="true")
+      i.fa.fa-check
+  .product-card__body
     .product-card__heading
-      h2.product-card__title {{ $t(pricing.product.nameKey) }}
-      p.product-card__description(v-if="pricing.product.descriptionKey") {{ $t(pricing.product.descriptionKey) }}
-
-  .product-card__order-row
-    .product-card__price
-      span.product-card__row-label {{ $t('keychainCalculator.perItem') }}
-      span.product-card__current-price {{ currentPrice }}
-      del.product-card__base-price(v-if="pricing.hasPromotionalPrice") {{ basePrice }}
-    .product-card__controls
-      label.product-card__row-label(:for="`quantity-${pricing.product.slug}`") {{ $t('keychainCalculator.quantity') }}
+      h2 {{ $t(pricing.product.nameKey) }}
+      .product-card__price
+        del(v-if="currentPrice !== basePrice") {{ basePrice }}
+        strong {{ currentPrice }}
+        span {{ $t('keychainCalculator.perItem') }}
+    p.product-card__description(v-if="pricing.product.descriptionKey") {{ $t(pricing.product.descriptionKey) }}
+    .product-card__order-row
       el-input-number(
         :id="`quantity-${pricing.product.slug}`"
-        :model-value="quantity"
-        :min="0"
-        :max="maxQuantity"
-        :step="1"
+        :aria-label="$t('keychainCalculator.quantityFor', { name: $t(pricing.product.nameKey) })"
+        :model-value="quantity" :min="0" :max="maxQuantity" :step="1"
         step-strictly
-        controls-position="right"
         @change="changeQuantity"
       )
-    .product-card__line-total
-      span.product-card__row-label {{ $t('keychainCalculator.positionTotal') }}
-      strong {{ lineTotal }}
-
-  .product-card__calculation(v-if="selected && line")
-    .product-card__discount(v-if="line.appliedDiscountBps > 0")
-      i.fa.fa-tag(aria-hidden="true")
-      span {{ appliedDiscountText }}
-    .product-card__progress(:class="{ 'product-card__progress--complete': !line.nextQuantityTier }")
-      .product-card__progress-note {{ nextDiscountText }}
-      DiscountProgress(
-        :current="quantity"
-        :points="discountPoints"
-      )
+      .product-card__line-total
+        span(v-if="appliedDiscountText") {{ appliedDiscountText }}
+        span(v-else) {{ $t('keychainCalculator.positionTotal') }}
+        strong {{ lineTotal }}
+    .product-card__progress(v-if="selected && line && discountPoints.length")
+      p {{ nextDiscountText }}
+      DiscountProgress(:current="quantity" :points="discountPoints")
 </template>
 
 <style scoped>
 .product-card {
-  container-type: inline-size;
-  position: relative;
+  --tone: #2187ff;
   display: flex;
   flex-direction: column;
-  min-height: 100%;
-  padding: 1.25rem;
-  border: 1px solid var(--el-border-color);
-  border-radius: 18px;
-  background: var(--el-bg-color);
-  box-shadow: 0 8px 28px rgba(31, 41, 55, 0.06);
-  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+  border: 1px solid var(--line);
+  padding: 8px;
+  min-width: 0;
+  transition: border-color .2s, transform .2s;
 }
-
-.product-card:hover {
-  transform: translateY(-2px);
-  border-color: rgba(0, 165, 164, 0.45);
-  box-shadow: 0 12px 32px rgba(31, 41, 55, 0.1);
-}
-
-.product-card--selected {
-  border-color: #00a5a4;
-  box-shadow: 0 0 0 2px rgba(0, 165, 164, 0.14), 0 12px 32px rgba(31, 41, 55, 0.1);
-}
-
-.product-card__header {
-  display: grid;
-  grid-template-columns: 224px minmax(0, 1fr);
-  align-items: start;
-  gap: 1rem;
-}
-
+.product-card[data-product="address"] { --tone: #ff9426; }
+.product-card[data-product="qr"] { --tone: #10c0ae; }
+.product-card[data-product="child"] { --tone: #fe568e; }
+.product-card[data-product="pet"] { --tone: #ff7617; }
+.product-card[data-product="whistle"] { --tone: #7651ff; }
+.product-card[data-product="callsign"] { --tone: #ad52f2; }
+.product-card[data-product="windshield"] { --tone: #099cd4; }
+.product-card:hover { border-color: color-mix(in srgb, var(--tone) 55%, var(--paper)); }
+.product-card--selected { border-color: var(--accent); outline: 1px solid var(--accent); }
 .product-card__image {
   position: relative;
-  display: grid;
-  width: 100%;
-  aspect-ratio: 1;
+  height: clamp(155px, 14vw, 198px);
+  border-radius: max(4px, calc(var(--radius) - 7px));
   overflow: hidden;
-  place-items: center;
-  border-radius: 14px;
   background:
-    linear-gradient(135deg, rgba(0, 165, 164, 0.08), rgba(64, 158, 255, 0.08)),
-    var(--el-fill-color-lighter);
+    radial-gradient(color-mix(in srgb, var(--tone) 19%, transparent) 1px, transparent 1px) center / 16px 16px,
+    linear-gradient(140deg, color-mix(in srgb, var(--tone) 7%, var(--paper)), color-mix(in srgb, var(--tone) 24%, var(--paper)));
 }
-
-.product-card__image img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.product-card__image-placeholder {
+.product-card__image img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.product-card__chosen {
+  position: absolute;
+  right: 10px;
+  top: 10px;
   display: grid;
-  justify-items: center;
-  gap: 0.5rem;
-  color: #008a89;
+  place-items: center;
+  width: 25px;
+  height: 25px;
+  border-radius: 50%;
+  font-size: 11px;
+  color: var(--on-accent);
+  background: var(--accent);
+  pointer-events: none;
 }
-
-.product-card__image-placeholder i {
-  font-size: 1.8rem;
-  opacity: 0.55;
-}
-
-.product-card__image-placeholder span {
-  max-width: 90px;
-  color: var(--el-text-color-secondary);
-  font-size: 0.78rem;
-  font-weight: 600;
-  line-height: 1.2;
-  text-align: center;
-}
-
-.product-card__heading {
-  min-width: 0;
-}
-
-.product-card__title {
-  margin: 0 0 0.4rem;
-  font-size: 1.1rem;
-  font-weight: 800;
-}
-
-.product-card__description {
-  margin: 0;
-  color: var(--el-text-color-regular);
-  font-size: 0.9rem;
-  line-height: 1.45;
-}
-
-.product-card__order-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 122px minmax(0, 1fr);
-  align-items: end;
-  gap: 0.75rem;
-  margin-top: 1rem;
-  padding-top: 1rem;
-  border-top: 1px solid var(--el-border-color-lighter);
-}
-
-.product-card__price,
-.product-card__controls,
-.product-card__line-total {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: 0.25rem;
-}
-
-.product-card__current-price {
-  font-size: 1.1rem;
-  font-weight: 800;
-}
-
-.product-card__base-price {
-  color: var(--el-text-color-secondary);
-  font-size: 0.72rem;
-}
-
-.product-card__row-label {
-  overflow: hidden;
-  color: var(--el-text-color-secondary);
-  font-size: 0.72rem;
-  line-height: 1.2;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.product-card__controls :deep(.el-input-number) {
-  width: 100%;
-}
-
-.product-card__line-total {
-  text-align: right;
-}
-
-.product-card__line-total strong {
-  font-size: 1.1rem;
-  line-height: 32px;
-}
-
-.product-card__calculation {
-  margin-top: 1rem;
-}
-
-.product-card__discount {
+.product-card__body { padding: 14px 8px 8px; }
+.product-card__heading, .product-card__order-row {
   display: flex;
   align-items: center;
-  gap: 0.4rem;
-  margin-top: 0.65rem;
-  color: var(--el-color-success);
-  font-size: 0.85rem;
-  font-weight: 700;
+  justify-content: space-between;
+  gap: 8px;
 }
-
+.product-card__heading h2 { font: 800 17px/1.2 var(--headline); }
+.product-card__price, .product-card__line-total {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 2px 6px;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: right;
+}
+.product-card__price { flex-shrink: 0; max-width: 51%; }
+.product-card__price strong, .product-card__line-total strong {
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.product-card__price del { text-decoration-thickness: 1.5px; }
+.product-card__price del + strong, .product-card--selected .product-card__line-total strong { color: var(--accent); }
+.product-card__description {
+  margin: 6px 0 12px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.45;
+  min-height: 2.9em;
+}
+.product-card__order-row { border-top: 1px solid var(--line); padding-top: 12px; }
+.product-card__line-total { flex-direction: column; align-items: end; line-height: 1.25; }
 .product-card__progress {
-  margin-top: 0.65rem;
-  padding: 0.65rem 0.75rem;
-  border-radius: 10px;
-  background: var(--el-fill-color-light);
+  margin-top: 12px;
+  padding: 10px 12px;
+  font-size: 12px;
+  background: var(--soft);
+  border-radius: var(--edge);
 }
-
-.product-card__progress-note {
-  margin-bottom: 0.45rem;
-  color: var(--el-text-color-secondary);
-  font-size: 0.76rem;
-  line-height: 1.35;
+.product-card__progress p { margin: 0 0 8px; }
+.product-card :deep(.el-input-number) {
+  flex: 0 0 calc(var(--tap) * 2 + 54px);
+  height: var(--tap);
+  line-height: var(--tap);
+  --el-input-text-color: var(--ink);
 }
-
-.product-card__progress--complete .product-card__progress-note {
-  color: var(--el-color-success);
+.product-card :deep(.el-input) { height: 100%; }
+.product-card :deep(.el-input__wrapper) {
+  background: var(--paper);
+  padding-inline: var(--tap);
+  border-radius: var(--edge);
+  box-shadow: inset 0 0 0 1px var(--line);
 }
-
-@container (max-width: 438px) {
-  .product-card__header {
-    grid-template-columns: min(46%, 176px) minmax(0, 1fr);
-    align-items: start;
-    gap: 0.8rem;
-  }
-
-  .product-card__image-placeholder span {
-    display: none;
-  }
-
-  .product-card__description {
-    font-size: 0.82rem;
-  }
-
-  .product-card__order-row {
-    grid-template-columns: minmax(0, 1fr) 108px minmax(0, 1fr);
-    gap: 0.5rem;
-  }
-
-  .product-card__current-price,
-  .product-card__line-total strong {
-    font-size: 0.95rem;
-  }
+.product-card :deep(.el-input__wrapper.is-focus) { box-shadow: inset 0 0 0 2px var(--accent); }
+.product-card :deep(.el-input__inner) { color: var(--ink); font: 800 16px var(--type); }
+.product-card :deep(:is(.el-input-number__decrease,.el-input-number__increase)) {
+  top: 0;
+  bottom: 0;
+  border: none;
+  border-radius: var(--edge);
+  width: var(--tap);
+  font-size: 16px;
+  background: var(--tint);
+  color: var(--accent);
+}
+.product-card :deep(.el-input-number__increase) { right: 0; background: var(--accent); color: var(--on-accent); }
+.product-card :deep(.el-input-number__decrease) { left: 0; }
+.product-card :deep(.is-disabled) { opacity: .58; }
+@media (max-width: 767px) {
+  .product-card__image { height: 150px; }
+  .product-card__body { padding: 12px 5px 5px; }
+  .product-card__heading h2 { font-size: 16px; }
+  .product-card__description { min-height: 0; }
 }
 </style>

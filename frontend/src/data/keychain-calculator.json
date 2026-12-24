@@ -131,6 +131,18 @@
     { "minSubtotalKopecks": 250000, "discountBps": 700 },
     { "minSubtotalKopecks": 400000, "discountBps": 1200 }
   ],
+  "holidays": [
+    { "code": "newYear", "from": "12-20", "through": "01-08", "discountBps": 1000 },
+    { "code": "valentine", "from": "02-10", "through": "02-14", "discountBps": 1000 },
+    { "code": "defender", "from": "02-19", "through": "02-23", "discountBps": 1000 },
+    { "code": "women", "from": "03-04", "through": "03-08", "discountBps": 1000 },
+    { "code": "spring", "from": "04-27", "through": "05-01", "discountBps": 1000 },
+    { "code": "victory", "from": "05-05", "through": "05-09", "discountBps": 1000 },
+    { "code": "children", "from": "05-28", "through": "06-01", "discountBps": 1000 },
+    { "code": "russia", "from": "06-08", "through": "06-12", "discountBps": 1000 },
+    { "code": "knowledge", "from": "09-01", "through": "09-05", "discountBps": 1000 },
+    { "code": "unity", "from": "10-31", "through": "11-04", "discountBps": 1000 }
+  ],
   "promotions": [
     {
       "code": "summer-2026",

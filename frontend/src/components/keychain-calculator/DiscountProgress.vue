@@ -63,7 +63,7 @@ const pointPosition = (threshold: number) => (
 .discount-progress__labels {
   position: relative;
   height: 1.25rem;
-  color: var(--el-text-color-secondary);
+  color: var(--muted);
   font-size: 0.7rem;
   font-variant-numeric: tabular-nums;
 }
@@ -87,7 +87,7 @@ const pointPosition = (threshold: number) => (
 }
 
 .discount-progress__label--reached {
-  color: var(--el-color-success);
+  color: var(--accent);
 }
 
 .discount-progress__track {
@@ -95,13 +95,13 @@ const pointPosition = (threshold: number) => (
   height: 8px;
   overflow: visible;
   border-radius: 999px;
-  background: var(--el-border-color-lighter);
+  background: color-mix(in srgb, var(--accent) 18%, var(--paper));
 }
 
 .discount-progress__fill {
   height: 100%;
   border-radius: inherit;
-  background: var(--el-color-success);
+  background: var(--accent);
   transition: width 0.25s ease;
 }
 
@@ -110,10 +110,10 @@ const pointPosition = (threshold: number) => (
   top: 50%;
   width: 10px;
   height: 10px;
-  border: 2px solid var(--el-bg-color);
+  border: 2px solid var(--paper);
   border-radius: 50%;
-  background: var(--el-border-color);
-  box-shadow: 0 0 0 1px var(--el-border-color);
+  background: color-mix(in srgb, var(--accent) 18%, var(--paper));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 18%, var(--paper));
   transform: translate(-50%, -50%);
 }
 
@@ -122,7 +122,7 @@ const pointPosition = (threshold: number) => (
 }
 
 .discount-progress__marker--reached {
-  background: var(--el-color-success);
-  box-shadow: 0 0 0 1px var(--el-color-success);
+  background: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
 }
 </style>

@@ -500,6 +500,11 @@ export default {
     nextQuantityDiscount: '{count} more item(s) to unlock a {discount} discount.',
     maxQuantityDiscount: 'Maximum quantity discount reached',
     quantityThreshold: '{count} pcs',
+    pause: 'Pause 3D animations',
+    play: 'Start 3D animations',
+    quantityFor: 'Quantity for {name}',
+    orderTiers: 'Discounts by order value',
+    holidayInfo: 'From the first item. If the volume discount is higher, you get that instead.',
     promotionEyebrow: 'Promotion',
     countdownLabel: 'Time left in promotion',
     time: {
@@ -564,6 +569,16 @@ export default {
       },
     },
     promotions: {
+      newYear: 'New Year and Christmas',
+      valentine: 'Valentine’s Day',
+      defender: 'Defender of the Fatherland Day',
+      women: 'International Women’s Day',
+      spring: 'Spring and Labour Day',
+      victory: 'Victory Day',
+      children: 'Children’s Day',
+      russia: 'Russia Day',
+      knowledge: 'Knowledge Day',
+      unity: 'Unity Day',
       summer2026: {
         title: 'Summer prices for popular keychains',
         description: 'Promotional prices and increased discounts are applied automatically.',

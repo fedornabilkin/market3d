@@ -29,7 +29,15 @@ export interface PromotionProductOverride {
   discountTiers?: QuantityDiscountTier[];
 }
 
+export interface Holiday {
+  code: string;
+  from: string;
+  through: string;
+  discountBps: number;
+}
+
 export interface KeychainPromotion {
+  holidayDiscountBps?: number;
   code: string;
   titleKey: string;
   descriptionKey?: string;
@@ -63,6 +71,7 @@ export interface KeychainCalculatorConfig {
   products: KeychainProduct[];
   orderDiscountTiers: OrderDiscountTier[];
   promotions: KeychainPromotion[];
+  holidays: Holiday[];
 }
 
 export interface CalculatorSelection {
