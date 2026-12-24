@@ -56,26 +56,33 @@ export const trimCanvas = (function () {
     return true;
   }
 
-  // eslint-disable-next-line func-names
-  return function (canvas) {
-    const ctx = canvas.getContext('2d');
-    const { width } = canvas;
-    const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-    let top = 0; let bottom = imageData.height; let left = 0; let
-      right = imageData.width;
+  return function (canvas, padding = 0) {
+    const { width, height } = canvas;
+    if (!width || !height) return canvas;
+
+    // WebGL and 2D contexts cannot share a canvas. Read only the export frame.
+    const copy = canvas.ownerDocument.createElement('canvas');
+    copy.width = width;
+    copy.height = height;
+    const ctx = copy.getContext('2d', { willReadFrequently: true });
+    if (!ctx) return canvas;
+    ctx.drawImage(canvas, 0, 0);
+    const imageData = ctx.getImageData(0, 0, width, height);
+    let top = 0;
+    let bottom = height;
+    let left = 0;
+    let right = width;
 
     while (top < bottom && rowBlank(imageData, width, top)) ++top;
-    while (bottom - 1 > top && rowBlank(imageData, width, bottom - 1)) --bottom;
-    while (left < right && columnBlank(imageData, width, left, top, bottom)) ++left;
-    while (right - 1 > left && columnBlank(imageData, width, right - 1, top, bottom)) --right;
+    if (top === bottom) return canvas;
+    while (rowBlank(imageData, width, bottom - 1)) --bottom;
+    while (columnBlank(imageData, width, left, top, bottom)) ++left;
+    while (columnBlank(imageData, width, right - 1, top, bottom)) --right;
 
-    const trimmed = ctx.getImageData(left, top, right - left, bottom - top);
-    const copy = canvas.ownerDocument.createElement('canvas');
-    const copyCtx = copy.getContext('2d');
-    copy.width = trimmed.width;
-    copy.height = trimmed.height;
-    copyCtx.putImageData(trimmed, 0, 0);
-
+    // A new transparent border also fits when the model touches a viewport edge.
+    copy.width = right - left + 2 * padding;
+    copy.height = bottom - top + 2 * padding;
+    ctx.putImageData(imageData, padding - left, padding - top, left, top, right - left, bottom - top);
     return copy;
   };
 }());

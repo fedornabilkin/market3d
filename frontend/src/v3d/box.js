@@ -9,6 +9,9 @@ import {
 import * as THREE from "three";
 import {OrbitControls} from "three/examples/jsm/controls/OrbitControls.js";
 import * as BufferGeometryUtils from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { trimCanvas } from '@/utils';
+
+const PNG_PADDING_PX = 16;
 
 export class Box {
 
@@ -444,7 +447,7 @@ export class Box {
       this.renderer.setPixelRatio(3)
       this.renderer.setSize(width, height)
       this.render()
-      return this.imgDataUrl()
+      return trimCanvas(this.renderer.domElement, PNG_PADDING_PX).toDataURL('image/png')
     } finally {
       scene.background = background
       grid.visible = gridVisible
