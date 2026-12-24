@@ -1,18 +1,18 @@
 import { Matrix4, Vector3 } from 'three';
+import { PNG_PADDING } from './pngSizes';
 
-// Leave a small guard band for antialiasing. trimCanvas adds the exact pixel padding later.
-const FRAME_LIMIT = 0.98;
-
-/** Fit the visible parts using the active perspective, without changing the user's orbit. */
-export function cameraForPNG(camera, model, aspect) {
+/** Use only the active view's angle and field of view, independent of screen, pan and zoom. */
+export function cameraForPNG(camera, model, size) {
   const view = camera.clone();
-  view.aspect = aspect;
+  view.position.set(0, 0, 0);
+  view.aspect = 1;
+  view.zoom = 1;
   view.updateProjectionMatrix();
   view.updateMatrixWorld();
   model.updateWorldMatrix(true, true);
 
-  const scaleX = view.projectionMatrix.elements[0] / FRAME_LIMIT;
-  const scaleY = view.projectionMatrix.elements[5] / FRAME_LIMIT;
+  const scaleX = view.projectionMatrix.elements[0];
+  const scaleY = view.projectionMatrix.elements[5];
   const toCamera = new Matrix4();
   const point = new Vector3();
   let left = -Infinity, right = -Infinity, top = -Infinity, bottom = -Infinity;
@@ -36,20 +36,17 @@ export function cameraForPNG(camera, model, aspect) {
     }
   });
 
-  // Keep the original framing if it fits. Otherwise balance opposing edges
-  // by panning, then move back only as far as the tightest pair requires.
-  const near = nearest + view.near * 1.01;
-  if (Math.max(left, right, top, bottom, near) > 0) {
-    const retreat = Math.max(0, (left + right) / 2, (top + bottom) / 2, near);
+  // Balance opposing edges in a square frame. Set the margin afterwards so
+  // changing output resolution never changes the perspective of the model.
+  if (Number.isFinite(nearest)) {
+    const distance = Math.max((left + right) / 2, (top + bottom) / 2, nearest + view.near * 1.01);
     view.translateX((right - left) / (2 * scaleX));
     view.translateY((top - bottom) / (2 * scaleY));
-    view.translateZ(retreat);
-    farthest -= retreat;
+    view.translateZ(distance);
+    view.far = Math.max(view.far, (distance - farthest) * 1.01);
     view.updateMatrixWorld();
   }
-  if (-farthest >= view.far) {
-    view.far = -farthest * 1.01;
-    view.updateProjectionMatrix();
-  }
+  view.zoom = (size - 2 * PNG_PADDING) / size;
+  view.updateProjectionMatrix();
   return view;
 }

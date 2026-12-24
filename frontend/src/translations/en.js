@@ -415,7 +415,9 @@ export default {
     button3mf: '3MF',
     buttonPng: 'PNG',
     pngHelp: 'About PNG downloads',
-    pngHint: 'The PNG shows the whole model from the selected angle with 16 px of transparent padding on all sides. No grid or ruler.',
+    pngSize: 'PNG long edge in pixels',
+    pngDownload: 'Download PNG, {size} pixels on the long edge',
+    pngHint: 'Choose a long edge size, then press PNG. The whole model is shown from the selected angle without the grid or ruler. The size includes 16 px of transparent padding on each side.',
     downloadHistory: 'Download history',
     downloadAll: 'Download all',
 

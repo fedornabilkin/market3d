@@ -28,8 +28,11 @@
           i.fa.fa-cubes
         span {{$t('e.button3mf')}}
 
+      slot
+
+    .gen-export-group.gen-png-row
       .gen-png
-        button.button.is-small.gen-export-btn.is-warning(type="button" :disabled="disabled" @click="$emit('exportPNG')")
+        button.button.is-small.gen-export-btn.is-warning(type="button" :disabled="disabled" @click="$emit('exportPNG', pngSize)" :aria-label="$t('e.pngDownload', {size: pngSize})")
           span.icon
             i.fa.fa-image(aria-hidden="true")
           span {{ $t('e.buttonPng') }}
@@ -44,12 +47,22 @@
             )
               i.fa.fa-info-circle(aria-hidden="true")
 
-      slot
+      .gen-png-sizes(role="group" :aria-label="$t('e.pngSize')")
+        button(
+          v-for="size in pngSizes" :key="size" type="button"
+          :aria-pressed="size === pngSize" :title="$t('e.pngSize') + ' · ' + size + ' px'"
+          @click="pngSize = size"
+        )
+          | {{ size }}
+          span.gen-png-unit px
 </template>
 
 <script>
+import { DEFAULT_PNG_SIZE, PNG_SIZES } from '@/v3d/pngSizes';
+
 export default {
   name: 'ExportPanel',
+  data: () => ({ pngSize: DEFAULT_PNG_SIZE, pngSizes: PNG_SIZES }),
   props: {
     disabled: Boolean,
     multiple: {

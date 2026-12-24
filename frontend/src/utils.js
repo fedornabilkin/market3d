@@ -56,17 +56,11 @@ export const trimCanvas = (function () {
     return true;
   }
 
-  return function (canvas, padding = 0) {
+  return function (canvas, padding = 0, longSide) {
     const { width, height } = canvas;
     if (!width || !height) return canvas;
 
-    // WebGL and 2D contexts cannot share a canvas. Read only the export frame.
-    const copy = canvas.ownerDocument.createElement('canvas');
-    copy.width = width;
-    copy.height = height;
-    const ctx = copy.getContext('2d', { willReadFrequently: true });
-    if (!ctx) return canvas;
-    ctx.drawImage(canvas, 0, 0);
+    const ctx = canvas.getContext('2d');
     const imageData = ctx.getImageData(0, 0, width, height);
     let top = 0;
     let bottom = height;
@@ -79,10 +73,17 @@ export const trimCanvas = (function () {
     while (columnBlank(imageData, width, left, top, bottom)) ++left;
     while (columnBlank(imageData, width, right - 1, top, bottom)) --right;
 
-    // A new transparent border also fits when the model touches a viewport edge.
-    copy.width = right - left + 2 * padding;
-    copy.height = bottom - top + 2 * padding;
-    ctx.putImageData(imageData, padding - left, padding - top, left, top, right - left, bottom - top);
+    // Round only the short side. Rasterisation can leave a partly covered
+    // vertex just inside the projected bounds, even at the requested scale.
+    const w = right - left;
+    const h = bottom - top;
+    const scale = longSide ? (longSide - 2 * padding) / Math.max(w, h) : 1;
+    const targetW = Math.max(1, Math.round(w * scale));
+    const targetH = Math.max(1, Math.round(h * scale));
+    const copy = canvas.ownerDocument.createElement('canvas');
+    copy.width = targetW + 2 * padding;
+    copy.height = targetH + 2 * padding;
+    copy.getContext('2d').drawImage(canvas, left, top, w, h, padding, padding, targetW, targetH);
     return copy;
   };
 }());

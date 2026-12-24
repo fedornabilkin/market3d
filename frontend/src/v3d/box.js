@@ -11,8 +11,7 @@ import {OrbitControls} from "three/examples/jsm/controls/OrbitControls.js";
 import * as BufferGeometryUtils from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { trimCanvas } from '@/utils';
 import { cameraForPNG } from './pngCamera';
-
-const PNG_PADDING_PX = 16;
+import { DEFAULT_PNG_SIZE, PNG_PADDING, PNG_SIZES } from './pngSizes';
 
 export class Box {
 
@@ -436,26 +435,40 @@ export class Box {
   }
 
   /** Export just the model from the active camera, then restore the live canvas. */
-  capturePNG(width, height) {
-    const pixelRatio = this.renderer.getPixelRatio()
+  capturePNG(size = DEFAULT_PNG_SIZE) {
+    if (!PNG_SIZES.includes(size)) throw new RangeError('Unsupported PNG size')
+    const { renderer } = this
+    const pixelRatio = renderer.getPixelRatio()
+    const { width, height } = renderer.getSize(new THREE.Vector2())
     const { scene, grid, camera } = this.preview ?? this
     const model = this.preview?.parts ?? this.sceneGraphRoot
+    const view = cameraForPNG(camera, model, size)
     const background = scene.background
     const gridVisible = grid.visible
+    const frame = renderer.domElement.ownerDocument.createElement('canvas')
+    frame.width = frame.height = size
+    const ctx = frame.getContext('2d', { willReadFrequently: true })
     try {
-      // The renderer has alpha enabled. The grid group also owns the ruler and labels.
       scene.background = null
       grid.visible = false
-      this.renderer.setPixelRatio(3)
-      this.renderer.setSize(width, height)
-      this.renderer.render(scene, cameraForPNG(camera, model, width / height))
-      return trimCanvas(this.renderer.domElement, PNG_PADDING_PX).toDataURL('image/png')
+      // Render 4K in quadrants to limit the multisampled WebGL buffer on mobile.
+      // setDrawingBufferSize leaves the live canvas's CSS dimensions untouched.
+      const tile = Math.min(size, 2048)
+      renderer.setDrawingBufferSize(tile, tile, 1)
+      for (let y = 0; y < size; y += tile) {
+        for (let x = 0; x < size; x += tile) {
+          view.setViewOffset(size, size, x, y, tile, tile)
+          renderer.render(scene, view)
+          ctx.drawImage(renderer.domElement, x, y)
+        }
+      }
     } finally {
       scene.background = background
       grid.visible = gridVisible
-      this.renderer.setPixelRatio(pixelRatio)
+      renderer.setDrawingBufferSize(width, height, pixelRatio)
       this.render()
     }
+    return trimCanvas(frame, PNG_PADDING, size).toDataURL('image/png')
   }
 
   /**

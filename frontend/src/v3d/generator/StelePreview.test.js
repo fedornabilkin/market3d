@@ -64,39 +64,57 @@ describe('StelePreview', () => {
     expect(box.controls.target.distanceTo(bounds.getCenter(new Vector3()))).toBeLessThan(1e-6);
   });
 
-  it('captures the active camera at high resolution and restores the live view', () => {
+  function setupCapture(box) {
+    const context = {
+      drawImage: vi.fn(),
+      getImageData: (_x, _y, width, height) => {
+        const data = new Uint8ClampedArray(width * height * 4);
+        data[3] = data[data.length - 1] = 255;
+        return { data };
+      },
+    };
+    const ownerDocument = {
+      createElement: () => ({ ownerDocument, getContext: () => context, toDataURL: () => 'data:image/png;base64,test' }),
+    };
+    Object.assign(box.renderer, {
+      getPixelRatio: () => 2,
+      getSize: target => target.set(480, 320),
+      setDrawingBufferSize: vi.fn(),
+      domElement: { ownerDocument },
+    });
+    return context;
+  }
+
+  it.each([[2048, undefined], [1024, 1024], [4096, 4096]])('renders the active angle at %i px and restores the live view', (size, requested) => {
     const settings = defaultSteleSettings();
     const box = printBox(settings);
     const preview = new StelePreview(box);
-    let ratio = 2;
-    Object.assign(box.renderer, {
-      getPixelRatio: () => ratio,
-      setPixelRatio: value => { ratio = value; },
-      setSize: vi.fn(),
-      domElement: {
-        toDataURL: () => {
-          expect(ratio).toBe(3);
-          const [scene, camera] = box.renderer.render.mock.lastCall;
-          expect(scene).toBe(box.preview?.scene ?? box.scene);
-          const live = box.preview?.camera ?? box.camera;
-          expect(camera).not.toBe(live);
-          expect(camera.quaternion.toArray()).toEqual(live.quaternion.toArray());
-          return 'data:image/png;base64,test';
-        },
-      },
-    });
+    const ctx = setupCapture(box);
     preview.show(settings);
     preview.camera.position.set(12, 30, 60);
     box.controls.update();
     for (const view of [preview, box]) {
       if (view === box) preview.hide();
-      expect(box.capturePNG(480, 320)).toBe('data:image/png;base64,test');
-      expect(ratio).toBe(2);
+      const offsets = [];
+      box.renderer.render.mockImplementation((scene, camera) => {
+        expect(scene).toBe(view.scene);
+        if (camera === view.camera) return;
+        expect(camera.quaternion.toArray()).toEqual(view.camera.quaternion.toArray());
+        expect(camera.view.fullWidth).toBe(size);
+        expect(camera.view.fullHeight).toBe(size);
+        offsets.push([camera.view.offsetX, camera.view.offsetY]);
+      });
+      ctx.drawImage.mockClear();
+      box.renderer.setDrawingBufferSize.mockClear();
+      expect(box.capturePNG(requested)).toBe('data:image/png;base64,test');
+      const tiles = size === 4096 ? [[0, 0], [2048, 0], [0, 2048], [2048, 2048]] : [[0, 0]];
+      const tile = Math.min(size, 2048);
+      expect(box.renderer.setDrawingBufferSize).toHaveBeenNthCalledWith(1, tile, tile, 1);
+      expect(offsets).toEqual(tiles);
+      expect(ctx.drawImage.mock.calls.slice(0, tiles.length).map(call => call.slice(1))).toEqual(tiles);
+      expect(box.renderer.setDrawingBufferSize).toHaveBeenLastCalledWith(480, 320, 2);
       expect(box.renderer.render).toHaveBeenLastCalledWith(view.scene, view.camera);
     }
-    box.renderer.domElement.toDataURL = () => { throw new Error('PNG failed'); };
-    expect(() => box.capturePNG(480, 320)).toThrow('PNG failed');
-    expect(ratio).toBe(2);
   });
 
   it('exports only the model and restores the active bed even on a failed capture', () => {
@@ -105,12 +123,7 @@ describe('StelePreview', () => {
     const background = new Color(0xebeaff);
     box.scene.background = background;
     const preview = new StelePreview(box);
-    Object.assign(box.renderer, {
-      getPixelRatio: () => 1,
-      setPixelRatio: vi.fn(),
-      setSize: vi.fn(),
-      domElement: { toDataURL: vi.fn() },
-    });
+    const ctx = setupCapture(box);
     preview.show(settings);
     for (const view of [preview, box]) {
       if (view === box) preview.hide();
@@ -121,13 +134,15 @@ describe('StelePreview', () => {
         else expect(camera).toBe(view.camera);
         frames.push([scene.background, view.grid.visible]);
       });
-      box.capturePNG(480, 320);
+      box.capturePNG();
       expect(frames).toEqual([[null, false], [background, true]]);
-      box.renderer.domElement.toDataURL.mockImplementationOnce(() => { throw new Error('PNG failed'); });
+      ctx.drawImage.mockImplementationOnce(() => { throw new Error('PNG failed'); });
       view.grid.visible = false;
-      expect(() => box.capturePNG(480, 320)).toThrow('PNG failed');
+      expect(() => box.capturePNG(4096)).toThrow('PNG failed');
       expect(view.scene.background).toBe(background);
       expect(view.grid.visible).toBe(false);
+      expect(box.renderer.setDrawingBufferSize).toHaveBeenLastCalledWith(480, 320, 2);
+      expect(box.renderer.render).toHaveBeenLastCalledWith(view.scene, view.camera);
     }
   });
 
