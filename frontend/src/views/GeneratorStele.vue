@@ -96,7 +96,7 @@ onBeforeUnmount(() => {
         button(type="button" :aria-pressed="assembled" :disabled="!dimensions" @click="setView(true)")
           i.fa.fa-cube(aria-hidden="true")
           | {{ $t('stele.assembledView') }}
-    ExportPanel(v-if="options.stele" :disabled="!expSettings.active" :aria-busy="isGenerating" v-model:multiple="expSettings.multiple" v-model:ascii="expSettings.ascii" @exportSTL="exportSTL" @exportOBJ="exportOBJ" @export3MF="export3MF" @exportPNG="exportPNG({ modelOnly: true })")
+    ExportPanel(v-if="options.stele" :disabled="!expSettings.active" :aria-busy="isGenerating" v-model:multiple="expSettings.multiple" v-model:ascii="expSettings.ascii" @exportSTL="exportSTL" @exportOBJ="exportOBJ" @export3MF="export3MF" @exportPNG="exportPNG")
       button.button.is-small.gen-export-btn(:title="$t('e.downloadHistory')" :aria-label="$t('e.downloadHistory') + ' ' + history.getCollection().length" @click="historyDownloadModalVisible = true")
         span.icon
           i.fa.fa-calendar-day

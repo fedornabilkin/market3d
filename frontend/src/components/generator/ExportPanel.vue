@@ -28,10 +28,21 @@
           i.fa.fa-cubes
         span {{$t('e.button3mf')}}
 
-      button.button.is-small.gen-export-btn.is-warning(:disabled="disabled" @click="$emit('exportPNG')")
-        span.icon
-          i.fa.fa-image
-        span PNG
+      .gen-png
+        button.button.is-small.gen-export-btn.is-warning(type="button" :disabled="disabled" @click="$emit('exportPNG')")
+          span.icon
+            i.fa.fa-image(aria-hidden="true")
+          span {{ $t('e.buttonPng') }}
+        el-popover(
+          ref="pngHelp" trigger="click" placement="top" strategy="fixed"
+          :width="238" :hide-after="0" :content="$t('e.pngHint')"
+        )
+          template(#reference)
+            button.gen-png-help(
+              type="button" :aria-label="$t('e.pngHelp')"
+              @keydown.esc="$refs.pngHelp.hide()" @blur="$refs.pngHelp.hide()"
+            )
+              i.fa.fa-info-circle(aria-hidden="true")
 
       slot
 </template>

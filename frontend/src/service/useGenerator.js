@@ -129,12 +129,12 @@ export function useGenerator({ containerId = 'container3d', fileName, exportTime
     }, exportTimer);
   }
 
-  function exportPNG(pngOptions) {
+  function exportPNG() {
     const box = v3dFacade.getBox();
     if (!box) return;
     const container = document.getElementById(containerId);
     const a = document.createElement('a');
-    a.href = box.capturePNG(container.clientWidth, container.clientHeight, pngOptions);
+    a.href = box.capturePNG(container.clientWidth, container.clientHeight);
     a.download = `${_name()}.png`;
     a.click();
   }

@@ -97,7 +97,7 @@ describe('StelePreview', () => {
     expect(ratio).toBe(2);
   });
 
-  it('hides the bed only for model-only PNGs and restores each view even on a failed capture', () => {
+  it('exports only the model and restores the active bed even on a failed capture', () => {
     const settings = defaultSteleSettings();
     const box = printBox(settings);
     const background = new Color(0xebeaff);
@@ -118,15 +118,13 @@ describe('StelePreview', () => {
         expect(camera).toBe(view.camera);
         frames.push([scene.background, view.grid.visible]);
       });
-      box.capturePNG(480, 320, { modelOnly: true });
-      expect(frames).toEqual([[null, false], [background, true]]);
-      frames.length = 0;
       box.capturePNG(480, 320);
-      expect(frames).toEqual([[background, true], [background, true]]);
+      expect(frames).toEqual([[null, false], [background, true]]);
       box.renderer.domElement.toDataURL.mockImplementationOnce(() => { throw new Error('PNG failed'); });
-      expect(() => box.capturePNG(480, 320, { modelOnly: true })).toThrow('PNG failed');
+      view.grid.visible = false;
+      expect(() => box.capturePNG(480, 320)).toThrow('PNG failed');
       expect(view.scene.background).toBe(background);
-      expect(view.grid.visible).toBe(true);
+      expect(view.grid.visible).toBe(false);
     }
   });
 

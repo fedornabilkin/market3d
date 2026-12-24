@@ -431,27 +431,23 @@ export class Box {
     this.renderer.render(scene, camera)
   }
 
-  /** Render the current view at print resolution, then restore the live canvas. */
-  capturePNG(width, height, { modelOnly = false } = {}) {
+  /** Export just the model from the active camera, then restore the live canvas. */
+  capturePNG(width, height) {
     const pixelRatio = this.renderer.getPixelRatio()
     const { scene, grid } = this.preview ?? this
     const background = scene.background
     const gridVisible = grid.visible
     try {
-      if (modelOnly) {
-        // The renderer has alpha enabled. The grid group also owns the ruler and labels.
-        scene.background = null
-        grid.visible = false
-      }
+      // The renderer has alpha enabled. The grid group also owns the ruler and labels.
+      scene.background = null
+      grid.visible = false
       this.renderer.setPixelRatio(3)
       this.renderer.setSize(width, height)
       this.render()
       return this.imgDataUrl()
     } finally {
-      if (modelOnly) {
-        scene.background = background
-        grid.visible = gridVisible
-      }
+      scene.background = background
+      grid.visible = gridVisible
       this.renderer.setPixelRatio(pixelRatio)
       this.render()
     }

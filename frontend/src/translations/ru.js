@@ -30,7 +30,7 @@ export default {
     printView: 'Для печати',
     assembledView: 'В сборе',
     enableStand: 'Включите подставку, чтобы увидеть стелу в сборе.',
-    printHint: 'PNG сохраняет модель в текущем ракурсе на прозрачном фоне. STL, OBJ и 3MF сохраняют раскладку для печати. «По частям» — два отдельных STL-файла.',
+    printHint: 'STL, OBJ и 3MF сохраняют раскладку для печати. «По частям» — два отдельных STL-файла.',
     tour: {
       next: 'Далее',
       previous: 'Назад',
@@ -501,6 +501,8 @@ export default {
     buttonObj: 'Скачать OBJ',
     button3mf: '3MF',
     buttonPng: 'PNG',
+    pngHelp: 'О скачивании PNG',
+    pngHint: 'PNG сохранит модель в текущем ракурсе на прозрачном фоне, без сетки и линейки.',
     downloadHistory: 'История загрузок',
     downloadAll: 'Скачано всего',
 

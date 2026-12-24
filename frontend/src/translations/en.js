@@ -30,7 +30,7 @@ export default {
     printView: 'Print layout',
     assembledView: 'Assembled',
     enableStand: 'Enable the stand to see the assembled stele.',
-    printHint: 'PNG saves the model from the current angle on a transparent background. STL, OBJ and 3MF use the print layout. Choose separate parts to get two STL files.',
+    printHint: 'STL, OBJ and 3MF use the print layout. Choose separate parts to get two STL files.',
     tour: {
       next: 'Next',
       previous: 'Back',
@@ -414,6 +414,8 @@ export default {
     buttonObj: 'Download OBJ',
     button3mf: '3MF',
     buttonPng: 'PNG',
+    pngHelp: 'About PNG downloads',
+    pngHint: 'PNG saves the model from the current angle on a transparent background, without the grid or ruler.',
     downloadHistory: 'Download history',
     downloadAll: 'Download all',
 

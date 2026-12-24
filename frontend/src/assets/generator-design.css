@@ -342,6 +342,25 @@ html.dark #app .gen-settings-body .icon-grid-item.is-selected img { filter: brig
   padding-inline: 8px;
 }
 #app .gen-export-btn .icon { margin: 0; }
+#app .gen-png { display: flex; align-items: stretch; }
+#app .generator-page .gen-png .gen-export-btn {
+  border-radius: var(--edge) 0 0 var(--edge) !important;
+  transform: none;
+}
+#app .gen-png-help {
+  display: grid;
+  place-items: center;
+  flex: 0 0 var(--tap);
+  width: var(--tap);
+  background: var(--soft);
+  color: var(--accent);
+  border: 1px solid var(--line);
+  border-left: 0;
+  border-radius: 0 var(--edge) var(--edge) 0;
+  cursor: pointer;
+  font-size: 15px;
+}
+#app .gen-png-help:is(:hover, :focus-visible, [aria-describedby]) { background: var(--tint); }
 #app .gen-export-option { color: var(--ink); font-weight: 600; }
 #app .gen-export-btn .is-hidden-mobile { display: none; }
 #app .gen-export-btn:disabled { opacity: .55; }
@@ -369,6 +388,7 @@ html.dark #app .gen-settings-body .icon-grid-item.is-selected img { filter: brig
   #app .gen-settings-header { padding: 8px var(--space); }
   #app .gen-donate-text { width: 100%; justify-content: space-between; }
   #app .gen-export-group .gen-export-btn { flex: 1 0 72px; }
+  #app .gen-png { flex: 1 0 calc(72px + var(--tap)); }
 }
 @media (max-width: 480px) {
   #app .gen-settings-header-title { font-size: 14px; }
@@ -377,7 +397,9 @@ html.dark #app .gen-settings-body .icon-grid-item.is-selected img { filter: brig
   #app .gen-donate-text { justify-content: center; }
   #app .gen-export-group .gen-export-btn { min-width: 0; flex-basis: 60px; padding: 0 4px; }
   #app .gen-export-group .gen-export-btn:is(.is-warning,.is-link,.is-info) .icon { display: none; }
-  #app .gen-export-group:last-child { display: grid; grid-template-columns: repeat(auto-fit,minmax(52px,1fr)); }
+  #app .gen-export-group:last-child { display: grid; grid-template-columns: repeat(auto-fit,minmax(44px,1fr)); }
+  #app .gen-png { grid-column: span 2; }
+  #app .gen-png .gen-export-btn { flex-basis: 44px; }
 }
 @media (max-width: 1023px) and (max-height: 500px) {
   #app .generator-page .container-3d { position: static; }
