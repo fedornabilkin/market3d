@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { Box3, Group, Scene, Vector3 } from 'three';
+import { Box3, Color, Group, Scene, Vector3 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { Box } from '@/v3d/box';
 import { createStele, defaultSteleSettings, standDimensions } from './SteleGenerator';
@@ -95,6 +95,39 @@ describe('StelePreview', () => {
     box.renderer.domElement.toDataURL = () => { throw new Error('PNG failed'); };
     expect(() => box.capturePNG(480, 320)).toThrow('PNG failed');
     expect(ratio).toBe(2);
+  });
+
+  it('hides the bed only for model-only PNGs and restores each view even on a failed capture', () => {
+    const settings = defaultSteleSettings();
+    const box = printBox(settings);
+    const background = new Color(0xebeaff);
+    box.scene.background = background;
+    const preview = new StelePreview(box);
+    Object.assign(box.renderer, {
+      getPixelRatio: () => 1,
+      setPixelRatio: vi.fn(),
+      setSize: vi.fn(),
+      domElement: { toDataURL: vi.fn() },
+    });
+    preview.show(settings);
+    for (const view of [preview, box]) {
+      if (view === box) preview.hide();
+      const frames = [];
+      box.renderer.render.mockImplementation((scene, camera) => {
+        expect(scene).toBe(view.scene);
+        expect(camera).toBe(view.camera);
+        frames.push([scene.background, view.grid.visible]);
+      });
+      box.capturePNG(480, 320, { modelOnly: true });
+      expect(frames).toEqual([[null, false], [background, true]]);
+      frames.length = 0;
+      box.capturePNG(480, 320);
+      expect(frames).toEqual([[background, true], [background, true]]);
+      box.renderer.domElement.toDataURL.mockImplementationOnce(() => { throw new Error('PNG failed'); });
+      expect(() => box.capturePNG(480, 320, { modelOnly: true })).toThrow('PNG failed');
+      expect(view.scene.background).toBe(background);
+      expect(view.grid.visible).toBe(true);
+    }
   });
 
   it('keeps the orbit while editing and restores the original print camera and target', () => {
