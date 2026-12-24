@@ -255,7 +255,8 @@ function rebuildExtrusion(
   transform: THREE.Matrix4,
   planarOffset: number,
 ): KernelSolid | undefined {
-  const sourceShapes = geometry.parameters?.shapes;
+  if (!(geometry instanceof THREE.ExtrudeGeometry)) return undefined;
+  const { shapes: sourceShapes, options } = geometry.parameters;
   if (!sourceShapes) return undefined;
   const shapes = Array.isArray(sourceShapes) ? sourceShapes : [sourceShapes];
   if (shapes.length === 0 || shapes.some((shape) => !(shape instanceof THREE.Shape))) return undefined;
@@ -272,23 +273,23 @@ function rebuildExtrusion(
   if (!Number.isFinite(height) || height <= INPUT_TOLERANCE) return undefined;
 
   const contours: Array<Array<[number, number]>> = [];
-  for (const shape of shapes as THREE.Shape[]) {
-    const points = shape.extractPoints(geometry.parameters?.options?.curveSegments ?? 12);
+  for (const shape of shapes) {
+    const points = shape.extractPoints(options.curveSegments ?? 12);
     contours.push(toKernelContour(points.shape));
     for (const hole of points.holes) contours.push(toKernelContour(hole));
   }
   const usableContours = contours.filter((contour) => contour.length >= 3);
   if (usableContours.length === 0) return undefined;
 
-  const options = geometry.parameters?.options ?? {};
-  if (options.bevelEnabled && options.bevelThickness > 0 && options.bevelSize > 0) {
+  const { bevelThickness = 0, bevelSize = 0 } = options;
+  if (options.bevelEnabled && bevelThickness > 0 && bevelSize > 0) {
     return extrudeBeveledContours(
       module,
       usableContours,
       minZ,
       maxZ,
-      options.bevelThickness,
-      options.bevelSize,
+      bevelThickness,
+      bevelSize,
       options.bevelSegments ?? 1,
       transform,
       planarOffset,

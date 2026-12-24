@@ -5,6 +5,7 @@ import {
   buildPrintableModel,
   collectPrintableInputs,
   PRINT_JOIN_OVERLAP,
+  type PrintablePart,
 } from './PrintableModelBuilder';
 
 describe('PrintableModelBuilder', () => {
@@ -68,7 +69,7 @@ describe('PrintableModelBuilder', () => {
   });
 
   it('собирает несколько отдельных рельефных островков как единое тело', async () => {
-    const parts = [{ id: 'base', object: new THREE.Mesh(new THREE.BoxGeometry(20, 20, 3)), isBase: true }];
+    const parts: PrintablePart[] = [{ id: 'base', object: new THREE.Mesh(new THREE.BoxGeometry(20, 20, 3)), isBase: true }];
     for (let x = -6; x <= 6; x += 4) {
       for (let y = -6; y <= 6; y += 4) {
         const detail = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 1));

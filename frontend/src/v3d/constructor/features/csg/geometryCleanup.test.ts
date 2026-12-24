@@ -75,7 +75,7 @@ describe('prepareGeometryForCsg', () => {
 
     const prepared = prepareGeometryForCsg(geometry);
 
-    expect(prepared.getAttribute('position').isInterleavedBufferAttribute).not.toBe(true);
+    expect(prepared.getAttribute('position')).toBeInstanceOf(THREE.BufferAttribute);
     expect(prepared.getAttribute('uv').count).toBe(3);
     expect(prepared.getIndex()?.count).toBe(3);
     expect(Object.keys(prepared.attributes).sort()).toEqual([...CSG_ATTRIBUTES].sort());
