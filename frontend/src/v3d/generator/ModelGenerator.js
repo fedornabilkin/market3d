@@ -326,6 +326,7 @@ export default class ModelGenerator extends BaseGenerator {
    */
   getKeychainMesh() {
     return this.buildKeychainTab({
+      plateCornerRadius: this.options.base.cornerRadius,
       kc: this.options.keychain,
       depth: this.options.base.depth,
       plateHalfW: this.options.base.width / 2,

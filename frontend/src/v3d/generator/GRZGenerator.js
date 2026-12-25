@@ -441,6 +441,7 @@ export default class GRZGenerator extends BaseGenerator {
 
   createKeychain() {
     return this.buildKeychainTab({
+      plateCornerRadius: this.options.base.cornerRadius,
       kc: this.options.keychain,
       depth: this.baseDepth,
       plateHalfW: this.plateWidth / 2,

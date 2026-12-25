@@ -80,7 +80,7 @@ export default class NameTagGenerator extends BaseGenerator {
     if (letters) meshes.letters = letters;
 
     if (this.options.keychain && this.options.keychain.active) {
-      const keychain = this._createKeychain(message);
+      const keychain = this._createKeychain(message, meshes.backing);
       if (keychain) meshes.keychain = keychain;
     }
 
@@ -465,7 +465,7 @@ export default class NameTagGenerator extends BaseGenerator {
 
   // ─── Keychain ─────────────────────────────────────────
 
-  _createKeychain(message) {
+  _createKeychain(message, backing) {
     const kc = this.options.keychain;
     const b = this.options.backing || {};
     const layout = this._computeLayout(message);
@@ -476,6 +476,7 @@ export default class NameTagGenerator extends BaseGenerator {
     const padding = b.active ? Math.max(0, b.padding || 0) : 0;
 
     return this.buildKeychainTab({
+      backing,
       kc,
       depth: plateDepth,
       plateHalfW: layout.totalWidth / 2 + padding,

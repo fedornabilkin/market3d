@@ -269,6 +269,7 @@ export default class CoasterGenerator extends BaseGenerator {
     const diagonal = ['topLeft', 'topRight'].includes(this.options.keychain.placement);
     const radius = b.width / 2 * (diagonal ? Math.SQRT1_2 : 1);
     return this.buildKeychainTab({
+      plateCornerRadius: b.shape === 'circle' ? 0 : Math.min(b.cornerRadius, b.width / 2, b.height / 2),
       kc: this.options.keychain,
       depth: b.depth,
       plateHalfW: b.shape === 'circle' ? radius : b.width / 2,

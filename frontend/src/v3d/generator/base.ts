@@ -40,6 +40,9 @@ export interface KeychainBuildOpts {
   depth: number;
   plateHalfW: number;
   plateHalfH: number;
+  plateCornerRadius?: number;
+  /** Actual outline for plates shaped like text, in generator coordinates. */
+  backing?: THREE.Mesh;
   /**
    * 'pill' — all four corners rounded with r = tabH/2 (used by NameTag, Coaster,
    * Braille). 'd' — only the far end rounded, sharp corners on the side that
@@ -175,8 +178,8 @@ export default class BaseGenerator {
    * и зеркальное отражение. При `mirror: true` возвращает `THREE.Group` из двух
    * экструдов — они не пересекаются, поэтому объединение не требуется.
    *
-   * Позиционирование единое для всех генераторов: край ушка заходит внутрь
-   * плиты на `borderWidth / 2`, чтобы при сборке швов не было зазоров.
+   * При необходимости удлиняем только конец со стороны основы, сохраняя
+   * положение отверстия и заданное пользователем смещение.
    */
   protected buildKeychainTab(opts: KeychainBuildOpts): THREE.Mesh | THREE.Group | undefined {
     const { kc, depth, plateHalfW, plateHalfH, tabShape = 'pill', plateColor } = opts;
@@ -188,61 +191,20 @@ export default class BaseGenerator {
     const tabW = holeDiam + bw;
     const tabH = holeDiam + bw;
 
-    let shape: THREE.Shape;
-    if (tabShape === 'd') {
-      // D-образная форма: скругляются только углы, противоположные плите.
-      shape = new RectangleRoundedCornerShape({
-        x: -tabW / 2,
-        y: -tabH / 2,
-        rA: 0,
-        rB: 0,
-        rC: tabH / 2,
-        rD: tabH / 2,
-        w: tabW,
-        h: tabH + height,
-      }).create();
-    } else {
-      // Pill: скругление на всех четырёх углах.
-      shape = this.getRoundedRectShape(
-        -tabW / 2,
-        -tabH / 2,
-        tabW,
-        tabH + height,
-        tabH / 2,
-      ) as THREE.Shape;
-    }
-
-    const holePath = new THREE.Path();
-    holePath.absellipse(0, 0, holeDiam / 2, holeDiam / 2, 0, Math.PI * 2, true, 0);
-    shape.holes.push(holePath);
-
-    const color = parseHexColor(kc.color, parseHexColor(plateColor, 0xffffff));
-    const material = new THREE.MeshPhongMaterial({ color });
-
-    const makeTab = () => {
-      const geo = new THREE.ExtrudeGeometry(shape, {
-        steps: 1,
-        depth,
-        bevelEnabled: false,
-        curveSegments: 32,
-      });
-      geo.userData.keychainHoleRadius = holeDiam / 2;
-      return new THREE.Mesh(geo, material);
-    };
-
     const placement = kc.placement || 'left';
+    const cornerOffset = tabW / 2 - bw * 1.5;
     let x: number, y: number, zR: number;
     if (placement === 'top') {
       x = 0;
       y = plateHalfH + tabW / 2 + height / 2 - bw / 2;
       zR = -Math.PI;
     } else if (placement === 'topLeft') {
-      x = -plateHalfW - tabW / 2 + bw * 1.5;
-      y = plateHalfH + tabW / 2 - bw * 1.5;
+      x = -plateHalfW - cornerOffset;
+      y = plateHalfH + cornerOffset;
       zR = -Math.PI / 4 - Math.PI / 2;
     } else if (placement === 'topRight') {
-      x = plateHalfW + tabW / 2 - bw * 1.5;
-      y = plateHalfH + tabW / 2 - bw * 1.5;
+      x = plateHalfW + cornerOffset;
+      y = plateHalfH + cornerOffset;
       zR = Math.PI / 4 + Math.PI / 2;
     } else {
       x = -plateHalfW - tabW / 2 - height / 2 + bw / 2;
@@ -250,36 +212,79 @@ export default class BaseGenerator {
       zR = -Math.PI / 2;
     }
 
-    const mesh = makeTab();
-    mesh.position.set(x + (kc.offsetX || 0), y + (kc.offsetY || 0), 0);
-    mesh.rotation.z = zR;
-    mesh.updateMatrix();
+    const color = parseHexColor(kc.color, parseHexColor(plateColor, 0xffffff));
+    const material = new THREE.MeshPhongMaterial({ color });
 
+    const diagonal = placement === 'topLeft' || placement === 'topRight';
+    // At t = 1/2 a quadratic rounded corner is inset by r/4 on both axes.
+    const inset = Math.max(0, opts.plateCornerRadius ?? 0) / 4;
+    const cornerDistance = diagonal ? Math.SQRT2 * (cornerOffset + inset) : 0;
+
+    opts.backing?.updateMatrixWorld(true);
+    const makeTab = (px: number, py: number, angle: number) => {
+      let distance = cornerDistance;
+      if (opts.backing) {
+        // The two ends of a nameplate can have very different outlines.
+        const axis = new THREE.Vector3(-Math.sin(angle), Math.cos(angle), 0);
+        const start = new THREE.Vector3(px, py, depth / 2).addScaledVector(axis, -tabH / 2);
+        const hit = new THREE.Raycaster(start, axis).intersectObject(opts.backing, false)[0];
+        if (hit) distance = hit.distance - tabH / 2;
+      }
+      const length = Math.max(tabH + height, tabH / 2 + distance + bw / 2);
+
+      let shape: THREE.Shape;
+      if (tabShape === 'd') {
+        // D-образная форма: скругляются только углы, противоположные плите.
+        shape = new RectangleRoundedCornerShape({
+          x: -tabW / 2,
+          y: -tabH / 2,
+          rA: 0,
+          rB: 0,
+          rC: tabH / 2,
+          rD: tabH / 2,
+          w: tabW,
+          h: length,
+        }).create();
+      } else {
+        // Pill: скругление на всех четырёх углах.
+        shape = this.getRoundedRectShape(
+          -tabW / 2,
+          -tabH / 2,
+          tabW,
+          length,
+          tabH / 2,
+        ) as THREE.Shape;
+      }
+
+      // The outer path is clockwise. An opposite winding faces the wall into the bore.
+      const holePath = new THREE.Path();
+      holePath.absellipse(0, 0, holeDiam / 2, holeDiam / 2, 0, Math.PI * 2, false, 0);
+      shape.holes.push(holePath);
+
+      const geo = new THREE.ExtrudeGeometry(shape, {
+        steps: 1,
+        depth,
+        bevelEnabled: false,
+        curveSegments: 32,
+      });
+      geo.userData.keychainHoleRadius = holeDiam / 2;
+      const tab = new THREE.Mesh(geo, material);
+      tab.position.set(px, py, 0);
+      tab.rotation.z = angle;
+      tab.updateMatrix();
+      return tab;
+    };
+
+    x += kc.offsetX || 0;
+    y += kc.offsetY || 0;
+    const mesh = makeTab(x, y, zR);
     if (!kc.mirror) return mesh;
 
-    const mirror = makeTab();
-    let mx: number, my: number, mzR: number;
-    if (placement === 'top') {
-      mx = x + (kc.offsetX || 0);
-      my = -(y + (kc.offsetY || 0));
-      mzR = zR + Math.PI;
-    } else if (placement === 'topRight') {
-      mx = -(x + (kc.offsetX || 0));
-      my = -(y + (kc.offsetY || 0));
-      mzR = zR - Math.PI;
-    } else if (placement === 'topLeft') {
-      mx = -(x + (kc.offsetX || 0));
-      my = -(y + (kc.offsetY || 0));
-      mzR = zR + Math.PI;
-    } else {
-      mx = -(x + (kc.offsetX || 0));
-      my = y + (kc.offsetY || 0);
-      mzR = zR + Math.PI;
-    }
-    mirror.position.set(mx, my, 0);
-    mirror.rotation.z = mzR;
-    mirror.updateMatrix();
-
+    const mirror = makeTab(
+      placement === 'top' ? x : -x,
+      placement === 'left' ? y : -y,
+      zR + Math.PI,
+    );
     const group = new THREE.Group();
     group.add(mesh);
     group.add(mirror);
