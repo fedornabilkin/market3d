@@ -1,5 +1,6 @@
 <script setup>
 import { onBeforeUnmount, ref } from 'vue'
+import { playerPage } from '../../features/promo/playerPage'
 
 const props = defineProps({
   source: { type: String, default: '/promo/vsqr.mp4' },
@@ -10,10 +11,13 @@ const movie = ref(null)
 const busy = ref(false)
 const error = ref('')
 const result = ref('')
+const portable = ref('')
 let disposed = false
 
 function clearTrack() {
   if (result.value) URL.revokeObjectURL(result.value)
+  if (portable.value) URL.revokeObjectURL(portable.value)
+  portable.value = ''
   result.value = ''
   error.value = ''
 }
@@ -35,6 +39,14 @@ async function mix(event) {
     if (disposed) return
     clearTrack()
     result.value = URL.createObjectURL(blob)
+    try {
+      const poster = await fetch(props.cover)
+      if (!poster.ok) throw new Error()
+      const page = await playerPage(blob, await poster.blob())
+      if (!disposed) portable.value = URL.createObjectURL(page)
+    } catch {
+      error.value = 'Не удалось собрать страницу. MP4 со звуком можно скачать отдельно.'
+    }
   } catch (e) {
     error.value = e instanceof Error && /[а-яё]/i.test(e.message)
       ? e.message : 'Не удалось добавить звук. Попробуйте MP3 или WAV в последней версии Chrome.'
@@ -54,7 +66,13 @@ onBeforeUnmount(() => {
       <h1>VSQR в движении</h1>
       <p>Восемь моделей от первой детали до последнего штриха.</p>
       <div class="promo-actions">
-        <a :href="result || source" download="VSQR.mp4" class="promo-action" :class="{ primary: result }">
+        <a v-if="portable" :href="portable" download="VSQR-Player.html" class="promo-action primary">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M10 12l4 2.5-4 2.5z"/>
+          </svg>
+          Скачать страницу со звуком
+        </a>
+        <a :href="result || source" download="VSQR.mp4" class="promo-action">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/>
           </svg>
@@ -69,7 +87,7 @@ onBeforeUnmount(() => {
         </button>
       </div>
       <p class="promo-info" role="status">
-        {{ busy ? 'Подстраиваем движения под ритм записи.' : result ? 'Готово. Проверьте ролик в плеере и скачайте файл для Telegram.' : 'Выберите трек от 32 секунд. Видео подстроится под ритм. Музыка останется на вашем устройстве.' }}
+        {{ busy ? 'Подстраиваем движения под ритм записи.' : portable ? 'Готово. Откройте скачанную HTML-страницу в браузере. Музыка уже встроена в ролик.' : 'Выберите трек от 32 секунд. Видео подстроится под ритм. Страницу и MP4 можно сохранить на устройстве.' }}
       </p>
       <p v-if="error" role="alert">{{ error }}</p>
       <button v-if="result && !busy" class="promo-clear" type="button" @click="clearTrack">Убрать музыку</button>
