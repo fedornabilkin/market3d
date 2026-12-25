@@ -12,6 +12,12 @@ const routes: RouteRecordRaw[] = [
       meta: { requiresAuth: false },
     },
     {
+      path: '/promo',
+      name: 'Promo',
+      component: () => import('../components/page/Promo.vue'),
+      meta: { requiresAuth: false },
+    },
+    {
       path: '/examples',
       name: 'Example',
       component: () => import('../components/page/Example.vue'),
